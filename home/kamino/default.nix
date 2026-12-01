@@ -61,4 +61,21 @@
   '';
 
   programs.ssh.settings."*".UseKeychain = "yes";
+
+  # macOS starts ssh-agent empty after each reboot. UseKeychain/AddKeysToAgent
+  # only refill it when `ssh` itself runs; git commit signing (gpg.format ssh)
+  # goes through ssh-keygen, which reads neither ~/.ssh/config nor the
+  # keychain, so the first signed commit after a reboot fails on the
+  # passphrase prompt. Load the keychain-stored identities at login instead.
+  # /usr/bin/ssh-add on purpose: --apple-load-keychain is an Apple patch, the
+  # nixpkgs openssh doesn't have it.
+  launchd.agents.ssh-add-keychain = {
+    enable = true;
+    config = {
+      ProgramArguments = [ "/usr/bin/ssh-add" "--apple-load-keychain" ];
+      RunAtLoad = true;
+      StandardOutPath = "/Users/${vars.user.name}/Library/Logs/ssh-add-keychain.log";
+      StandardErrorPath = "/Users/${vars.user.name}/Library/Logs/ssh-add-keychain.log";
+    };
+  };
 }
