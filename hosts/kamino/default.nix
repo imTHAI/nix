@@ -2,6 +2,7 @@
   imports = [
     ../../system/common.nix
     ../../system/darwin.nix
+    ./littlesnitch.nix
   ];
 
   nixpkgs.hostPlatform = "aarch64-darwin";
