@@ -43,6 +43,17 @@ Réponds toujours en français, sauf si je t'écris dans une autre langue.
 - Exceptions qui exigent toujours une confirmation : `push --force`, push vers un repo tiers
   (voir « Contributions externes »)
 
+## Handover (pour continuer dans un autre thread)
+Une demande de handover vaut ordre de clôture, sans redemander :
+- Commiter et pousser tout ce qui est acté, y compris le document de handover lui-même.
+  Le non-acté (WIP, expérimentations) est listé dans le handover, pas commité.
+- Synchroniser le checkout principal (ex. `~/Projects/<projet>`, `git pull --ff-only`) :
+  les nouveaux worktrees Zeron partent de la branche principale **locale**. Si elle est en
+  retard, le thread suivant démarre sans le travail ni le handover.
+- Vérifier : `git status` propre, rien d'avance sur `origin`, main local == `origin/main`.
+- À l'ouverture d'un thread qui reprend un handover : `git fetch` et comparer la branche
+  à `origin/main` avant toute chose ; avancer en fast-forward si elle est en retard.
+
 ## Contributions externes (PR, issue, commentaire sur un repo tiers)
 - AVANT de rédiger quoi que ce soit : lire `CONTRIBUTING.md`, le modèle de PR ou d'issue
   (`.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/`) et les README de
