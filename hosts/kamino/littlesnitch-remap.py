@@ -37,8 +37,11 @@ STORE_PATH_RE = re.compile(r"^/nix/store/([0-9a-z]{32})-([^/]+)(/.*)?$")
 # suffix (curl-8.22.0-bin, bind-9.20.30-dnsutils) and must match too.
 NAME_RE = re.compile(r"^(?P<pname>.+?)-(?P<version>\d[^-]*)(?P<suffix>-.*)?$")
 
+# Fields ignored when deciding two rules are duplicates. `approved` is
+# deliberately not here: merging an approved rule into an unapproved twin
+# would put it back in the unapproved list, where a bulk delete drops it.
 NO_DUP_KEYS = {"creationDate", "modificationDate", "lastUsed", "useCount",
-               "factoryHelpText", "approved"}
+               "factoryHelpText"}
 
 
 def parse_store_path(path):
