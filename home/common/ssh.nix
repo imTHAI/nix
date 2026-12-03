@@ -41,6 +41,11 @@ in {
           "diffie-hellman-group-exchange-sha256"
         ];
       };
-    } // lib.mapAttrs (_: toBlock) private.ssh;
+    } // lib.recursiveUpdate (lib.mapAttrs (_: toBlock) private.ssh) {
+      # macOS forwards LANG/LC_* (SendEnv in /etc/ssh/ssh_config.d) and zsh
+      # exports LC_ALL=fr_FR.UTF-8, but UniFi OS ships only C/C.utf8: bash
+      # warns on every login. SetEnv is sent after SendEnv, so it wins.
+      udm.SetEnv = { LANG = "C.UTF-8"; LC_ALL = "C.UTF-8"; };
+    };
   };
 }
