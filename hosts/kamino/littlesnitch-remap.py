@@ -154,7 +154,10 @@ def rule_key(rule):
 
 
 def merge_into(kept, dup):
-    kept["useCount"] = kept.get("useCount", 0) + dup.get("useCount", 0)
+    # A stats-less copy merging into a stats-less copy must stay stats-less,
+    # or the model gains a useCount key on every run and never stabilizes.
+    if "useCount" in kept or "useCount" in dup:
+        kept["useCount"] = kept.get("useCount", 0) + dup.get("useCount", 0)
     if "lastUsed" in dup:
         kept["lastUsed"] = max(kept.get("lastUsed", 0), dup["lastUsed"])
 
@@ -175,6 +178,18 @@ def remap(model, index, exposed):
         # factoryHelpText embeds the original path; dropping it avoids a
         # misleading note in the rule inspector.
         r.pop("factoryHelpText", None)
+        # Runs before the new generation is switched in, so processes started
+        # from the old build (colima's limactl hostagent, a long agent
+        # session) keep running for a while. While the old binary is still
+        # on disk the rule is copied, not moved; once GC removes it the old
+        # rule is dropped and merges into the copy.
+        if any(os.path.exists(rule[f]) for f in targets):
+            new_rules.append(rule)
+            # The copy carries no usage stats: re-copying on every activation
+            # would otherwise keep adding them into the existing copy and the
+            # model would never reach a fixed point.
+            r.pop("useCount", None)
+            r.pop("lastUsed", None)
         new_rules.append(r)
         changes.append({f: (rule[f], t) for f, t in targets.items()})
 
@@ -195,10 +210,20 @@ def remap(model, index, exposed):
     # store paths are dead weight; entries are never added for new paths,
     # Little Snitch records the identity itself on first use.
     reqs = model.get("codeRequirements", {})
-    stale = [p for p in reqs if p.startswith(STORE) and p in cache and cache[p]]
+    stale = [p for p in reqs if p.startswith(STORE) and cache.get(p)
+             and not os.path.exists(p)]
     for p in stale:
         del reqs[p]
     return changes, removed_dups
+
+
+def canonical(model):
+    # Rule order carries no meaning (precedence comes from rule specificity
+    # and the priority field), and dedup can swap which of two twins comes
+    # first, so the comparison ignores it.
+    rules = sorted(json.dumps(r, sort_keys=True) for r in model["rules"])
+    rest = {k: v for k, v in model.items() if k != "rules"}
+    return json.dumps([rules, rest], sort_keys=True)
 
 
 def main():
@@ -210,6 +235,7 @@ def main():
 
     with open(args.model) as f:
         model = json.load(f)
+    before = canonical(model)
     roots = [r for r in args.root if os.path.exists(r)]
     closure = live_store_paths(roots)
     changes, removed_dups = remap(model, build_index(closure),
@@ -223,7 +249,10 @@ def main():
             print(f"{f}: {short(old)}  ->  {short(new)}")
     print(f"{len(changes)} rule(s) remapped, {removed_dups} duplicate(s) merged",
           file=sys.stderr)
-    if not changes:
+    # Copies of rules whose old binary still exists are regenerated on every
+    # run and merge back into themselves, so `changes` alone would trigger a
+    # restore on every activation. Only an actual model difference counts.
+    if canonical(model) == before:
         return 3
     if args.out:
         with open(args.out, "w") as f:
