@@ -24,11 +24,6 @@
     # move past this rev on its own since it's URL-pinned, not just lock-pinned.
     nix-packages.url = "github:imTHAI/nix-packages/0a8bd456f77b34e453a9d5d8988e905870321b24";
     nix-packages.inputs.nixpkgs.follows = "nixpkgs";
-    # herdr comes from its upstream flake, not nixpkgs: nixpkgs lags behind the
-    # releases (0.9.5 there). It deliberately does NOT follow our nixpkgs: the
-    # flake pins its own nixpkgs + rust-overlay for the toolchain in
-    # rust-toolchain.toml. Track upstream with `nix flake update herdr`.
-    herdr.url        = "github:herdrdev/herdr";
     determinate.url  = "https://flakehub.com/f/DeterminateSystems/determinate/3";
     determinate.inputs.nixpkgs.follows = "nixpkgs";
     nix-plist-manager.url = "github:sushydev/nix-plist-manager";
