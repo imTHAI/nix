@@ -35,11 +35,9 @@ GIT = "@GIT@"
 
 HOME = Path.home()
 # (root, label under DEST_ROOT, min_depth). min_depth counts path components
-# below root: ~/Projects/<project>/build is depth 2, while Zeron worktrees add
-# one level (<project>/<worktree>/build), hence 3.
+# below root: ~/Projects/<project>/build is depth 2.
 ROOTS = [
     (HOME / "Projects", "Projects", 2),
-    (HOME / ".zeron" / "worktrees", "zeron-worktrees", 3),
 ]
 MAX_DEPTH = 6
 MIN_BYTES = 50 * 1024**2

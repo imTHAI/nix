@@ -1,8 +1,8 @@
 { config, pkgs, ... }:
 let
   # Thunderbolt SSD, always plugged in. The internal 256 GB disk kept filling
-  # up with Xcode/SwiftPM/Cargo build output (~50 GB across ~/Projects and the
-  # Zeron worktrees), so all of it lives there instead.
+  # up with Xcode/SwiftPM/Cargo build output (~50 GB across ~/Projects), so all
+  # of it lives there instead.
   volume = "/Volumes/TB_500Go";
   # The .noindex suffix keeps Spotlight out of millions of build files, same
   # trick Xcode uses for its own Index.noindex / ModuleCache.noindex.

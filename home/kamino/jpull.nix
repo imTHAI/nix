@@ -5,13 +5,20 @@ let
   # so it can be worked on locally and lands under Time Machine again.
   jpull = pkgs.writeShellApplication {
     name = "jpull";
-    runtimeInputs = with pkgs; [ git rsync openssh coreutils gnugrep gnused ];
+    runtimeInputs = with pkgs; [ git rsync coreutils gnugrep gnused ];
     text = ''
       set -euo pipefail
 
       remote_host="jakku"
       remote_root="Projects"            # relative to the remote $HOME
       local_root="$HOME/Projects"
+
+      # Apple's ssh, not nixpkgs openssh: ~/.ssh/config sets UseKeychain, an
+      # Apple-only option that nixpkgs ssh rejects as a fatal config error.
+      # git and rsync spawn ssh themselves, so they are pinned too.
+      ssh_bin="/usr/bin/ssh"
+      export GIT_SSH_COMMAND="$ssh_bin"
+      export RSYNC_RSH="$ssh_bin"
 
       if [ $# -ne 1 ]; then
         echo "Usage: jpull <project>" >&2
@@ -24,7 +31,19 @@ let
       # Single quoting for the remote shell: project names are plain dir names,
       # but printf %q keeps a stray space from splitting the ssh command line.
       # shellcheck disable=SC2029  # client-side expansion is the point
-      rgit() { ssh "$remote_host" "git -C $(printf '%q' "$remote_path") $*"; }
+      rgit() { "$ssh_bin" "$remote_host" "git -C $(printf '%q' "$remote_path") $*"; }
+
+      # Lives in .git so it is never tracked nor synced.
+      state_file="$local_path/.git/jpull-wip"
+
+      # Content hash of every uncommitted path (staged, modified, deleted,
+      # untracked non-ignored). Must run from the repo root.
+      wip_fingerprint() {
+        { git diff --cached --name-only; git ls-files -m -o --exclude-standard; } \
+          | sort -u | while IFS= read -r f; do
+              if [ -e "$f" ]; then sha256sum -- "$f"; else echo "deleted  $f"; fi
+            done
+      }
 
       branch="$(rgit rev-parse --abbrev-ref HEAD)"
       if [ "$branch" = "HEAD" ]; then
@@ -45,12 +64,22 @@ let
         git -C "$local_path" switch -q "$branch"
       else
         cd "$local_path"
-        # Any local change (tracked or untracked, ignored files excepted)
-        # would be silently overwritten by the rsync below.
+        # A dirty tree is expected after a previous jpull: it holds the WIP
+        # copied from jakku. If it still matches the fingerprint recorded at
+        # that time, nothing was edited here and it can be replaced. Anything
+        # else is local work that the rsync below would overwrite.
+        stashed=""
         if [ -n "$(git status --porcelain)" ]; then
-          echo "jpull: $local_path has uncommitted changes, commit or stash them first" >&2
-          git status --short >&2
-          exit 1
+          if [ -f "$state_file" ] && [ "$(wip_fingerprint)" = "$(cat "$state_file")" ]; then
+            # Stash rather than discard, so a failure further down (diverged
+            # branch, network) leaves the previous WIP recoverable.
+            git stash push -q -u -m "jpull: previous jakku WIP"
+            stashed=1
+          else
+            echo "jpull: $local_path has local uncommitted changes, commit or stash them first" >&2
+            git status --short >&2
+            exit 1
+          fi
         fi
 
         if git remote get-url jakku >/dev/null 2>&1; then
@@ -108,6 +137,12 @@ let
         # mtime than their jakku counterparts, which would skip them all.
         printf '%s\n' "$envs" | rsync -a --update --itemize-changes \
           --files-from=- "$remote_host:$remote_path/" "$local_path/"
+      fi
+
+      cd "$local_path"
+      wip_fingerprint > "$state_file"
+      if [ -n "''${stashed:-}" ]; then
+        git stash drop -q
       fi
 
       echo "jpull: $project synced on branch $branch"
