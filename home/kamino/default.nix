@@ -15,6 +15,7 @@
     ./listcrush-backup.nix
     ./macos-rc-watch.nix
     ./torrent-watcher.nix
+    ./devcache.nix
     ./hoth-rdp.nix
     ./homeassistant.nix
     ./macos-settings.nix
