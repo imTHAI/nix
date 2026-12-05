@@ -4,7 +4,10 @@ let
   sshHosts = (import "${inputs.nix-private}/hosts.nix").ssh;
 in {
 
-  home.packages = pkgs.callPackage ./packages.nix { };
+  home.packages = pkgs.callPackage ./packages.nix { } ++ [
+    # Upstream flake build (see the herdr input in flake.nix), not pkgs.herdr.
+    inputs.herdr.packages.${pkgs.stdenv.hostPlatform.system}.herdr
+  ];
 
   xdg.configFile."mc/ini".source       = ./mc-ini;
   xdg.configFile."mc/panels.ini".source = ./mc-panels.ini;
