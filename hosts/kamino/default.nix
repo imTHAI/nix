@@ -62,6 +62,9 @@
     (pkgs.callPackage "${inputs.nix-packages}/pkgs/hipixel/package.nix" {})
     (pkgs.callPackage "${inputs.nix-packages}/pkgs/cmux/package.nix" {})
     iina
+    # Host for the "Claude in Chrome" extension, which lets Claude Code drive a real browser
+    # tab (hover states, popovers, DOM) instead of reasoning from static screenshots.
+    google-chrome
     nerd-fonts.hack
     docker
     colima
