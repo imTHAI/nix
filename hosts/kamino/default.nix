@@ -211,5 +211,7 @@
   homebrew.brews = [
     "rtk"
     "mole" # CLI uninstall/clean (tw93/mole) — laisse ~/Library/LaunchAgents Nix-managés intacts
+    # Not in nixpkgs (checked against the pinned rev); backs the herdr-skillshare panel.
+    "skillshare"
   ];
 }
