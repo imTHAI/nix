@@ -18,6 +18,7 @@
     ./devcache.nix
     ./hoth-rdp.nix
     ./homeassistant.nix
+    ./jpull.nix
     ./macos-settings.nix
   ];
 
