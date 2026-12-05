@@ -206,6 +206,10 @@
     # flake is Linux-only), and the app self-updates, so the cask only tracks
     # its install location; `brew upgrade` is a no-op until Anthropic ships a new build.
     "claude"
+    # Terminal/agent host (hosts the Claude Code sessions). Self-updates
+    # (auto_updates) and deploys its engine under ~/.local/share/herdr-core
+    # on first launch, so the cask only guarantees Herdr.app gets reinstalled.
+    "herdr-app"
   ];
 
   # CLI proxy that filters/compresses command output before it hits the LLM

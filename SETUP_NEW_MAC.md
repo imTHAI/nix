@@ -50,6 +50,15 @@ git clone git@github.com:imTHAI/nix.git ~/.config/nix
 > activer l'appli qui tient ton terminal (ex. `cmux.app` dans `/Applications/Nix Apps/`).
 > Redémarrer l'appli après.
 
+> **Gotcha Enregistrement de l'écran (Herdr)** : les sessions Claude Code tournent sous
+> `Herdr Core.app`, pas sous `Herdr.app`. Pour que `screencapture` marche depuis Claude
+> (sinon `could not create image from display`), ajouter dans **Réglages Système →
+> Confidentialité et sécurité → Enregistrement de l'écran et audio système** l'app
+> `~/.local/share/herdr-core/active/Herdr Core.app` (Cmd+Shift+G pour coller le chemin),
+> puis relancer Herdr. Ce chemin n'existe qu'après le premier lancement de Herdr.app.
+> L'autorisation est liée à la version déployée : la réaccorder si elle saute après une
+> mise à jour de Herdr.
+
 > **Gotcha SSH** : `sudo darwin-rebuild` s'exécute en `root`, dont le `$HOME` retombe sur
 > `/var/root` (pas `/Users/pbear`, qui ne lui appartient pas). Si la flake fetch un repo privé
 > en SSH (ex. `nix-private`), root n'a pas accès à tes clés → `git@github.com: Permission
@@ -119,8 +128,7 @@ sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake ~/.config/nix#<n
 > export PATH="$HOME/.npm-global/bin:$PATH"
 > npm install -g @anthropic-ai/claude-code
 > ```
-> Mieux : régler d'abord les gotchas qui bloquent l'activation (Full Disk Access, sops-nix,
-> herdr) et laisser la flake s'en charger normalement.
+> Mieux : régler d'abord les gotchas qui bloquent l'activation (Full Disk Access, sops-nix) et laisser la flake s'en charger normalement.
 
 > La première fois prend plus longtemps — tout est téléchargé depuis cache.nixos.org.
 
