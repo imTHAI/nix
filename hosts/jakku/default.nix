@@ -63,6 +63,10 @@ in {
     description = vars.user.fullname;
     extraGroups = [ "wheel" "docker" ];
     shell = pkgs.zsh;
+    # herdr's hc runs agents (Claude Code) in terminals that must outlive the
+    # SSH session that started them; without lingering, logind kills the user
+    # manager and everything under it at logout.
+    linger = true;
   };
 
   programs.zsh.enable = true;
