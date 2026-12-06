@@ -35,6 +35,20 @@
     ".claude/rules/python.md".source = ../kamino/claude/rules/python.md;
   };
 
+  # Minimal subset of kamino's settings: no prompts (the VM is the sandbox),
+  # no co-author trailer. Installed as a writable copy, not a store symlink,
+  # because Claude Code writes back to settings.json (/config, /model), and a
+  # read-only link makes those writes fail. Overwritten on every activation.
+  home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    mkdir -p "$HOME/.claude"
+    install -m 0644 ${pkgs.writeText "claude-settings.json" (builtins.toJSON {
+      includeCoAuthoredBy = false;
+      permissions.defaultMode = "bypassPermissions";
+      skipDangerousModePermissionPrompt = true;
+      theme = "auto";
+    })} "$HOME/.claude/settings.json"
+  '';
+
   programs.zsh.shellAliases = {
     nixup   = "_nixupdate jakku nixos-rebuild";
     nixrb   = "_nixrebuild jakku nixos-rebuild";
