@@ -25,6 +25,16 @@
   };
   programs.git.settings.user.signingkey = lib.mkForce "~/.ssh/id_ed25519_jakku.pub";
 
+  # Same global instructions as kamino so agents on jakku follow the same
+  # rules (French replies, commit conventions, no Claude attribution). Sourced
+  # from kamino's tree to keep a single copy; the kamino-only sections
+  # (macOS packaging, DEVONthink, App Store Connect) are inert here.
+  # RTK.md is left out: rtk isn't installed on jakku.
+  home.file = {
+    ".claude/CLAUDE.md".source       = ../kamino/claude/CLAUDE.md;
+    ".claude/rules/python.md".source = ../kamino/claude/rules/python.md;
+  };
+
   programs.zsh.shellAliases = {
     nixup   = "_nixupdate jakku nixos-rebuild";
     nixrb   = "_nixrebuild jakku nixos-rebuild";
