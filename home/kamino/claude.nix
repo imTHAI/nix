@@ -68,9 +68,11 @@ let
       ];
     };
     model = "sonnet";
+    # Tee installed by herdr.nix: feeds the Herdr spaces-agents quota/ctx%
+    # panel, then chains to statusline-command.sh (via herdr-usage/next-statusline).
     statusLine = {
       type    = "command";
-      command = "bash /Users/pbear/.claude/statusline-command.sh";
+      command = "/bin/sh /Users/pbear/.claude/statusline-herdr-tee.sh";
     };
     enabledPlugins = {
       "agent-skills@addy-agent-skills"      = true;
