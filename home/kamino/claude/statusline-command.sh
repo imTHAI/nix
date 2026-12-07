@@ -1,122 +1,121 @@
 #!/usr/bin/env bash
 # Claude Code statusline
-# Format: model · dir (git) · S: $cost · ctx% · L: X% (timer) · W: X% (timer)
-# Input: JSON from Claude Code via stdin
+# Format: 123k/1M · 23% 5h (2h10m) · 41% week (3d4h) · opus 5.5 medium   ~/dir (branch)
+# Input: JSON from Claude Code via stdin (schema: code.claude.com/docs/en/statusline).
+# Session cost is deliberately not shown: on a subscription it's list-price
+# fiction, quotas are what actually limit usage.
 
 input=$(cat)
 
+# fr_FR locale makes printf expect a decimal comma: "23.5" from the JSON
+# would be rejected as an invalid number. LC_ALL, not LC_NUMERIC: zsh.nix
+# exports LC_ALL=fr_FR.UTF-8, which overrides every LC_* category.
+export LC_ALL=C
+
 reset='\033[0m'
-bg='\033[48;5;220m'
-fg='\033[38;5;232m'
-green='\033[38;5;22m'
-orange='\033[38;5;130m'
-red='\033[38;5;124m'
-dim_fg='\033[38;5;238m'
+dim='\033[38;5;245m'
+text='\033[38;5;252m'
+accent='\033[38;5;110m'
+green='\033[38;5;114m'
+orange='\033[38;5;215m'
+red='\033[38;5;203m'
 
-pipe="${bg}${dim_fg} · ${fg}"
+sep="${dim} · ${reset}"
 
-# --- Model ---
-model=$(echo "$input" | jq -r '.model.display_name // "Claude"')
+# One jq pass instead of one per field: the script runs after every assistant
+# message, and forking jq ~10 times was the bulk of its runtime.
+# Fields are joined with \x1f, not a tab: tab is IFS whitespace, so read would
+# collapse consecutive empty fields and shift every value after them.
+IFS=$'\x1f' read -r model effort cwd ctx_used ctx_size ctx_pct \
+  l_pct l_reset w_pct w_reset < <(echo "$input" | jq -r '[
+    (.model.display_name // "claude"),
+    (.effort.level // ""),
+    (.workspace.current_dir // .cwd // ""),
+    # Current context = what the last request sent. total_input_tokens is
+    # not used: depending on version it has been cumulative over the session.
+    ((.context_window.current_usage // {}) | ((.input_tokens // 0) + (.cache_creation_input_tokens // 0) + (.cache_read_input_tokens // 0))),
+    (.context_window.context_window_size // 0),
+    (.context_window.used_percentage // ""),
+    (.rate_limits.five_hour.used_percentage // ""),
+    (.rate_limits.five_hour.resets_at // ""),
+    (.rate_limits.seven_day.used_percentage // ""),
+    (.rate_limits.seven_day.resets_at // "")
+  ] | map(tostring) | join("\u001f")')
 
-# --- Directory ---
-cwd=$(echo "$input" | jq -r '.workspace.current_dir // .cwd // empty')
-if [ -n "$cwd" ]; then
-  short_dir=$(basename "$cwd")
-else
-  short_dir="?"
-fi
-
-# --- Git ---
-git_info=""
-if [ -n "$cwd" ]; then
-  branch=$(git -C "$cwd" --no-optional-locks symbolic-ref --short HEAD 2>/dev/null)
-  if [ -n "$branch" ]; then
-    porcelain=$(git -C "$cwd" --no-optional-locks status --porcelain 2>/dev/null)
-    if [ -z "$porcelain" ]; then
-      git_info="★"
-    else
-      git_info="★"
-    fi
-    short_dir="${branch}${git_info}"
+# Green < 50% < orange < 80% < red.
+pct_color() {
+  if [ "$1" -ge 80 ]; then printf '%s' "$red"
+  elif [ "$1" -ge 50 ]; then printf '%s' "$orange"
+  else printf '%s' "$green"
   fi
-fi
-
-# --- Session cost ---
-cost=$(echo "$input" | jq -r '.cost.total_cost_usd // empty')
-if [ -n "$cost" ]; then
-  cost_seg="${fg}S: ${green}\$$(printf '%.2f' "$cost")${fg}"
-else
-  cost_seg="${fg}S: —"
-fi
-
-# --- Context ---
-used_pct=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
-if [ -n "$used_pct" ]; then
-  pct_int=$(printf '%.0f' "$used_pct")
-  if [ "$pct_int" -ge 80 ]; then ctx_color="$red"
-  elif [ "$pct_int" -ge 50 ]; then ctx_color="$orange"
-  else ctx_color="$green"
-  fi
-  ctx_seg="${fg}ctx: ${ctx_color}${pct_int}%${fg}"
-else
-  ctx_seg="${fg}ctx: —"
-fi
-
-# --- Rate limits helper: convert epoch to human duration ---
-human_duration() {
-  local resets_at=$1
-  local now
-  now=$(date +%s)
-  local diff=$(( resets_at - now ))
-  [ "$diff" -le 0 ] && echo "now" && return
-  local h=$(( diff / 3600 ))
-  local m=$(( (diff % 3600) / 60 ))
-  [ "$h" -gt 0 ] && echo "${h}h${m}m" || echo "${m}m"
 }
 
-human_duration_long() {
-  local resets_at=$1
-  local now
-  now=$(date +%s)
-  local diff=$(( resets_at - now ))
-  [ "$diff" -le 0 ] && echo "now" && return
-  local d=$(( diff / 86400 ))
-  local h=$(( (diff % 86400) / 3600 ))
-  [ "$d" -gt 0 ] && echo "${d}d${h}h" || echo "${h}h"
+# Token count as 123k / 1M.
+human_tokens() {
+  local n=$1
+  if [ "$n" -ge 1000000 ]; then
+    # 1M, 1.5M: drop the decimal when it's zero.
+    awk -v n="$n" 'BEGIN { v = n / 1000000; if (v == int(v)) printf "%dM", v; else printf "%.1fM", v }'
+  elif [ "$n" -ge 1000 ]; then
+    printf '%dk' $(( n / 1000 ))
+  else
+    printf '%d' "$n"
+  fi
 }
 
-# --- L: 5-hour rate limit ---
-l_pct=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty' | xargs printf '%.0f' 2>/dev/null)
-l_reset=$(echo "$input" | jq -r '.rate_limits.five_hour.resets_at // empty')
+# Time until a reset epoch: 2h10m / 45m for the 5h window, 3d4h / 7h for the week.
+until_reset() {
+  local diff=$(( $1 - $(date +%s) ))
+  [ "$diff" -le 0 ] && { printf 'now'; return; }
+  local d=$(( diff / 86400 )) h=$(( (diff % 86400) / 3600 )) m=$(( (diff % 3600) / 60 ))
+  if [ "$2" = long ]; then
+    [ "$d" -gt 0 ] && printf '%dd%dh' "$d" "$h" || printf '%dh' "$h"
+  else
+    [ "$h" -gt 0 ] && printf '%dh%dm' "$h" "$m" || printf '%dm' "$m"
+  fi
+}
+
+segs=()
+
+# --- Context: tokens used / window size, colored by the auto-compact
+# percentage Claude Code reports (that's what actually triggers compaction).
+if [ "$ctx_size" -gt 0 ] 2>/dev/null; then
+  if [ -n "$ctx_pct" ]; then
+    c=$(pct_color "$(printf '%.0f' "$ctx_pct")")
+  else
+    c="$text"
+  fi
+  segs+=("${c}$(human_tokens "$ctx_used")${dim}/$(human_tokens "$ctx_size")${reset}")
+fi
+
+# --- Quotas: absent before the first API response and on API-key auth.
 if [ -n "$l_pct" ]; then
-  l_timer=$(human_duration "$l_reset")
-  if [ "$l_pct" -ge 80 ]; then l_color="$red"
-  elif [ "$l_pct" -ge 50 ]; then l_color="$orange"
-  else l_color="$green"
-  fi
-  l_seg="${fg}L: ${l_color}${l_pct}%${fg} (${l_timer})"
-else
-  l_seg=""
+  p=$(printf '%.0f' "$l_pct")
+  segs+=("$(pct_color "$p")${p}%${reset}${text} 5h${dim} ($(until_reset "$l_reset"))${reset}")
 fi
-
-# --- W: 7-day rate limit ---
-w_pct=$(echo "$input" | jq -r '.rate_limits.seven_day.used_percentage // empty' | xargs printf '%.0f' 2>/dev/null)
-w_reset=$(echo "$input" | jq -r '.rate_limits.seven_day.resets_at // empty')
 if [ -n "$w_pct" ]; then
-  w_timer=$(human_duration_long "$w_reset")
-  if [ "$w_pct" -ge 80 ]; then w_color="$red"
-  elif [ "$w_pct" -ge 50 ]; then w_color="$orange"
-  else w_color="$green"
-  fi
-  w_seg="${fg}W: ${w_color}${w_pct}%${fg} (${w_timer})"
-else
-  w_seg=""
+  p=$(printf '%.0f' "$w_pct")
+  segs+=("$(pct_color "$p")${p}%${reset}${text} week${dim} ($(until_reset "$w_reset" long))${reset}")
 fi
 
-# --- Compose ---
-out="${bg}${fg} ${model}${pipe}${short_dir}${pipe}${cost_seg}${pipe}${ctx_seg}"
-[ -n "$l_seg" ] && out="${out}${pipe}${l_seg}"
-[ -n "$w_seg" ] && out="${out}${pipe}${w_seg}"
-out="${out} ${reset}"
+# --- Model + effort level (effort absent on models without the parameter).
+model_seg="${accent}$(printf '%s' "$model" | tr '[:upper:]' '[:lower:]')${reset}"
+[ -n "$effort" ] && model_seg="${model_seg} ${text}${effort}${reset}"
+segs+=("$model_seg")
+
+# --- Folder, ~-abbreviated, with the git branch when inside a repo.
+dir_seg=""
+if [ -n "$cwd" ]; then
+  dir_seg="${text}${cwd/#"$HOME"/"~"}${reset}"
+  branch=$(git -C "$cwd" --no-optional-locks symbolic-ref --short HEAD 2>/dev/null)
+  [ -n "$branch" ] && dir_seg="${dir_seg}${dim} (${branch})${reset}"
+fi
+
+out=""
+for s in "${segs[@]}"; do
+  [ -n "$out" ] && out="${out}${sep}"
+  out="${out}${s}"
+done
+[ -n "$dir_seg" ] && out="${out}   ${dir_seg}"
 
 printf "%b" "$out"
