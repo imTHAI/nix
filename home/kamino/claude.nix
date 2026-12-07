@@ -124,6 +124,32 @@ let
           ];
         }
       ];
+      # herdr-revive (see herdr.nix): records the session on its herdr-core
+      # terminal at start, forgets it on a deliberate exit, so a reboot
+      # resumes only what was lost. Command shape must keep "revive.mjs" and
+      # "hook": that's how the Revive dialog recognizes its own hooks.
+      SessionStart = [
+        {
+          hooks = [
+            {
+              type    = "command";
+              command = "node \"$HOME/.config/herdr-app/mods/revive/revive.mjs\" hook";
+              timeout = 10;
+            }
+          ];
+        }
+      ];
+      SessionEnd = [
+        {
+          hooks = [
+            {
+              type    = "command";
+              command = "node \"$HOME/.config/herdr-app/mods/revive/revive.mjs\" hook";
+              timeout = 10;
+            }
+          ];
+        }
+      ];
       Stop = [
         {
           matcher = "";

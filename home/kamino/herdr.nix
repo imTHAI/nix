@@ -1,0 +1,86 @@
+{ config, lib, pkgs, ... }:
+let
+  # Revive (github.com/dmazlum/herdr-revive): after a reboot or a herdr-core
+  # restart, each Herdr terminal resumes the Claude Code session it held
+  # (`claude --resume <id>`, same model/permission flags, minus anything that
+  # lifts approvals). Sessions are recorded as labels on herdr-core terminals
+  # by Claude SessionStart/SessionEnd hooks; a zsh rc block replays them.
+  #
+  # Upstream's `revive.mjs install` would edit ~/.claude/settings.json and
+  # ~/.zshrc in place. Both are Nix-generated here (and .zshrc is a store
+  # symlink, so the write would fail), hence the hooks live in claude.nix and
+  # the rc block below. Same reason: never press "Install" in the Revive dialog.
+  #
+  # Pinned by rev. On bump, diff shellBlock()/withHooks() in revive.mjs against
+  # what's reproduced here (the dialog detects both by the marker lines and by
+  # a hook command containing "revive.mjs ... hook").
+  revive = pkgs.fetchFromGitHub {
+    owner = "dmazlum";
+    repo = "herdr-revive";
+    rev = "aa677286e2d43c979245a43a8cc51f3d7dad3af5"; # v0.14.4
+    hash = "sha256-IozOh4VHa3ebZ2BRZir6BE5n9zCUH/ckbJQ2ksJkDoQ=";
+  };
+
+  # Engine path as the hooks and rc block see it: the writable copy in the
+  # app home, not the store path, so the dialog and the hooks run the same file.
+  engine = "$HOME/.config/herdr-app/mods/revive/revive.mjs";
+in
+{
+  # Copied, not symlinked: Herdr hot-reloads mods from disk and the dialog's
+  # update flow replaces the folder in place. A stamp records the store path
+  # last installed, so the copy is refreshed only on a rev bump; a folder
+  # present without a stamp was added by hand and is left alone.
+  home.activation.herdrRevive = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    _dst="$HOME/.config/herdr-app/mods/revive"
+    _stamp="$HOME/.local/state/herdr-nix/mods-revive"
+    mkdir -p "$(dirname "$_dst")" "$(dirname "$_stamp")"
+    if [ -e "$_dst" ] && ! [ -f "$_stamp" ]; then
+      echo "herdr: $_dst exists and is not Nix-managed, skipping" >&2
+    elif [ "$(cat "$_stamp" 2>/dev/null)" != "${revive}" ]; then
+      rm -rf "$_dst"
+      cp -R "${revive}/mods/revive" "$_dst"
+      chmod -R u+w "$_dst"
+      echo "${revive}" > "$_stamp"
+    fi
+
+    # cmd-shift-r opens the Revive dialog (manual resume, fork). keys.json is
+    # the user's (Herdr only upgrades it while untouched): add the key only
+    # when free, never override an existing binding.
+    _keys="$HOME/.config/herdr-app/keys.json"
+    if [ -f "$_keys" ] && ${pkgs.jq}/bin/jq -e '(.global // {}) | has("cmd-shift-r") | not' "$_keys" >/dev/null 2>&1; then
+      ${pkgs.jq}/bin/jq '.global["cmd-shift-r"] = "mod.open:revive"' "$_keys" > "$_keys.tmp"
+      mv "$_keys.tmp" "$_keys"
+    fi
+  '';
+
+  # Verbatim port of shellBlock() from revive.mjs, markers included (the
+  # dialog's doctor looks for them). Only acts inside herdr-core terminals
+  # (HC_TERMINAL_ID) holding a recorded session; costs one `hc get` otherwise.
+  # The resume itself is deferred to the first precmd so it runs after the
+  # rest of the rc and owns the terminal.
+  programs.zsh.initContent = lib.mkAfter ''
+    # >>> herdr-revive >>>
+    # Resume the coding agent a herdr terminal lost to a restart or reboot.
+    # REVIVE_DEBUG=1 says why it did or didn't.
+    if [ -n "$HC_TERMINAL_ID" ] && [ -f "${engine}" ] && command -v node >/dev/null 2>&1; then
+      __revive_j="$("''${REVIVE_HC:-hc}" get "$HC_TERMINAL_ID" --json 2>/dev/null)"
+      case "$__revive_j" in *'"revive.session"'*) __revive_has=1 ;; *) __revive_has= ;; esac
+      if [ -z "$__revive_has" ]; then
+        if [ -n "$REVIVE_DEBUG" ]; then echo "revive: nothing remembered on $HC_TERMINAL_ID" >&2; fi
+      elif [ "$REVIVE_SHELL" = "$PPID" ]; then
+        if [ -n "$REVIVE_DEBUG" ]; then echo "revive: a shell started inside the terminal's own shell" >&2; fi
+      else
+        if [ -n "$REVIVE_DEBUG" ]; then __revive="$(node "${engine}" check --shell $$)"
+        else __revive="$(node "${engine}" check --shell $$ 2>/dev/null)"; fi
+        if [ -z "$__revive" ]; then unset __revive
+        else
+          __revive_run() { add-zsh-hook -d precmd __revive_run; eval "$__revive"; unset __revive; unfunction __revive_run; }
+          autoload -Uz add-zsh-hook && add-zsh-hook precmd __revive_run
+        fi
+      fi
+      unset __revive_j __revive_has
+      REVIVE_SHELL=$$; export REVIVE_SHELL
+    fi
+    # <<< herdr-revive <<<
+  '';
+}
