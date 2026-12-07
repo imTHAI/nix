@@ -9,7 +9,6 @@
     ./apps.nix
     ./firefox.nix
     ./claude.nix
-    ./herdr.nix
     ./cmux.nix
     ./calibre.nix
     ./devonthink.nix
