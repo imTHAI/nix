@@ -112,13 +112,30 @@ option), mais son index est décalé et il produit des faux négatifs. Deux règ
 - **sops-nix est déjà configuré** dans le flake — ne pas redemander
 - **age key** déjà présente sur kamino
 
-## RAG projets (DEVONthink)
-- Base DEVONthink `RAG` (UUID `845E9060-1705-445C-9E0B-84529F5EF51D`) = mémoire documentaire des projets de dev.
-- Structure par projet : `<Projet>/Specs`, `/Decisions`, `/Research`, `/References`. Le plus important : `Decisions` (les choix d'archi et leur pourquoi, irrécupérables autrement).
-- Pendant le travail sur un projet : chercher le contexte pertinent dans cette base (MCP devonthink) avant de partir de zéro, et y consigner les décisions/recherches notables.
+## RAG (DEVONthink) : mémoire long terme, à utiliser d'office
+- Base DEVONthink `RAG` (UUID `845E9060-1705-445C-9E0B-84529F5EF51D`) = seule mémoire long terme entre sessions,
+  avec le repo (handover, specs, todo). Pas de plugin de mémoire automatique.
+- Périmètre : projets de dev **et** infra/hors-projet (config Nix, kamino, coruscant, Home Assistant, OpenBot,
+  containers Unraid…). Un groupe par sujet à la racine (`listcrush`, `Home Assistant`, `nix-packages`, `RAG/Nix`…).
+- Structure d'un groupe : `Specs`, `Decisions`, `Research`, `References` (+ `Runbook` pour l'infra). Le plus
+  important : `Decisions` (les choix et leur pourquoi, irrécupérables autrement).
+
+**Consulter sans attendre qu'on le demande** (`search_records` / `lookup_records`, scope base RAG) :
+- au début de toute tâche non triviale sur un sujet qui a (ou pourrait avoir) un groupe dans la base ;
+- avant de proposer un choix d'archi, un outil, une config, ou de revenir sur un choix existant ;
+- quand je fais référence au passé (« on avait décidé », « comme la dernière fois », « pourquoi on a… ») ;
+- au démarrage d'un thread qui reprend un handover.
+Une recherche rapide suffit ; ne pas la mentionner si elle ne donne rien. Inutile pour une question ponctuelle
+sans historique (commande shell, syntaxe…).
+
+**Consigner sans attendre qu'on le demande**, en fin de tâche ou au handover :
+- toute décision notable (choix retenu, alternatives écartées, pourquoi) → `Decisions` ;
+- une recherche ou un diagnostic coûteux à refaire → `Research` ou `Runbook` ;
+- mettre à jour le document existant plutôt que d'en créer un doublon (`lookup_records` avant `create_record`) ;
+- une décision remplacée est marquée comme telle, pas supprimée.
+Pas de transcription d'échanges ni de détails personnels sans lien avec un projet ou l'infra.
+
 - La base doit être ouverte dans DEVONthink pour être visible — si `get_databases` ne la retourne pas, demander à l'utilisateur de l'ouvrir.
-- Ne PAS utiliser DEVONthink pour la mémoire des échanges hors projets : claude-mem s'en charge déjà.
-- claude-mem est réservé au hors-projet : `~/Projects/**` est exclu (`CLAUDE_MEM_EXCLUDED_PROJECTS` dans `~/.claude-mem/settings.json`). Dans un projet, la mémoire vit dans le repo (handoff, specs, todo) et dans DEVONthink, jamais dans claude-mem.
 - **Markdown dans DEVONthink** : toujours utiliser la richesse maximale du markdown — callouts (`> [!important]`, `> [!warning]`, `> [!note]`), tableaux avec colonnes alignées (`:---`), hiérarchie H2/H3 claire, annotations `[Inférence]` pour les déductions non sourcées. Les documents sont consultés directement dans DT, le rendu compte.
 
 ## App Store Connect API (apps Apple)

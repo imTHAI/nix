@@ -77,13 +77,11 @@ let
       "context7@claude-plugins-official"    = true;
       "cloudflare@cloudflare"               = false;
       "github@claude-plugins-official"      = false;
-      "claude-mem@thedotmack"               = true;
       "superpowers@claude-plugins-official" = true;
     };
     extraKnownMarketplaces = {
       addy-agent-skills.source = { source = "github"; repo = "addyosmani/agent-skills"; };
       cloudflare.source        = { source = "github"; repo = "cloudflare/skills"; };
-      thedotmack.source        = { source = "github"; repo = "thedotmack/claude-mem"; };
     };
     tui         = "fullscreen";
     # No "Co-Authored-By: Claude" trailer / GitHub co-author attribution on commits.
