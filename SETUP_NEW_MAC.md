@@ -42,12 +42,12 @@ git clone git@github.com:imTHAI/nix.git ~/.config/nix
 > **Gotcha Full Disk Access** : à faire *avant* le premier build. macOS bloque plusieurs
 > opérations sinon (`mkdir: Operation not permitted` sur `~/Library/Application Support/*`,
 > échec de suppression de casks Homebrew) — le process "responsable" (celui qui tient le
-> terminal, ex. cmux, Terminal, iTerm) n'a pas accès complet au disque. Si tu passes par cmux,
+> terminal, ex. Herdr, Terminal, iTerm) n'a pas accès complet au disque. Si tu passes par Herdr,
 > ces erreurs cassent silencieusement une partie de l'activation home-manager (voir gotcha
 > sops-nix ci-dessous) sans que `darwin-rebuild switch` s'arrête forcément avec un code de
 > sortie évident. Fix :
 > **Réglages Système → Confidentialité et sécurité → Accès complet au disque** → ajouter et
-> activer l'appli qui tient ton terminal (ex. `cmux.app` dans `/Applications/Nix Apps/`).
+> activer l'appli qui tient ton terminal (ex. `Herdr.app` dans `/Applications/`).
 > Redémarrer l'appli après.
 
 > **Gotcha Enregistrement de l'écran (Herdr)** : les sessions Claude Code tournent sous
@@ -93,8 +93,8 @@ sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake ~/.config/nix#<n
 > `launchd`, macOS n'a pas eu le temps de désenregistrer le job) → `Bootstrap failed: 5:
 > Input/output error`. Comme le script d'activation tourne avec `set -e`, **toute l'activation
 > home-manager s'arrête net à cette étape** — et donc tout ce qui vient après dans l'ordre du
-> script (`claudeSettings`, `installClaudeCode`, `cmuxConfig`, et surtout `linkGeneration` qui
-> pose réellement `.zshrc`/`.gitconfig`/starship/direnv/cmux) n'est jamais exécuté. Résultat :
+> script (`claudeSettings`, `installClaudeCode`, et surtout `linkGeneration` qui
+> pose réellement `.zshrc`/`.gitconfig`/starship/direnv) n'est jamais exécuté. Résultat :
 > `darwin-rebuild switch` peut planter à cette étape en laissant croire que seul un cask
 > Homebrew a un souci, alors qu'en fait **rien du user-space n'a été appliqué**. Diagnostic :
 > vérifier `ls ~/.local/state/nix/profiles/home-manager` (vide = l'activation n'a jamais été
@@ -134,12 +134,11 @@ sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake ~/.config/nix#<n
 
 Le rebuild remet automatiquement en place :
 - Système : packages CLI, dock, Finder, GC, homebrew (casks + brews dont `rtk`)
-- User : zsh + plugins, git, ssh, starship, direnv, cmux, gh-dash
+- User : zsh + plugins, git, ssh, starship, direnv, gh-dash
 - Firefox : profil + extensions (Bitwarden, SponsorBlock) via NUR
 - Claude Code : `~/.claude/settings.json` (hooks rtk + nix, MCP context7 via sops),
   `CLAUDE.md`, `RTK.md`, `rules/`, plus `~/.claude.json` patché (`hasTrustDialogAccepted: true` pour `$HOME`)
-- cmux : `~/.config/cmux/cmux.json` Nix-géré (sidebar + `claudeBinaryPath` →
-  `~/.local/bin/claude-bypass` qui ajoute `--dangerously-skip-permissions`)
+- `~/.local/bin/claude-bypass` (cible de l'alias `claude`) qui ajoute `--dangerously-skip-permissions`
 - sops : décryptage automatique au boot via LaunchAgent (logs dans `~/Library/Logs/SopsNix/`)
 
 ---
@@ -305,7 +304,7 @@ par le MCP devonthink de Claude Code) — invisible au MCP tant qu'elle n'est pa
 ## 12. Login Claude Code
 
 Le token OAuth est stocké dans `~/.claude.json` (pas géré par Nix). Au premier
-lancement de `claude` depuis une session cmux :
+lancement de `claude` :
 
 ```bash
 claude

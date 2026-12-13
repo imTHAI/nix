@@ -7,8 +7,7 @@
     history.path = "$HOME/.zsh_history";
     shellAliases = {
       # Route all manual `claude` invocations through claude-bypass so
-      # --dangerously-skip-permissions is always injected, regardless of
-      # whether the session was started by cmux or typed directly.
+      # --dangerously-skip-permissions is always injected (see claude.nix).
       claude  = "$HOME/.local/bin/claude-bypass";
       nixup   = "_nixupdate kamino darwin-rebuild";
       nixrb   = "_nixrebuild kamino darwin-rebuild";

@@ -48,9 +48,6 @@
   system.activationScripts.extraActivation.text = ''
     /usr/bin/pgrep oahd >/dev/null 2>&1 || softwareupdate --install-rosetta --agree-to-license 2>/dev/null || true
     defaults write com.apple.finder WarnOnEmptyTrash -bool false
-    # Whitelist unsigned/non-notarized apps so Gatekeeper doesn't block them on first launch.
-    # spctl --add is idempotent and safe to run on already-approved apps.
-    spctl --add "/Applications/Nix Apps/cmux.app" 2>/dev/null || true
   '';
 
   environment.systemPackages = with pkgs; [
@@ -60,7 +57,6 @@
     # callPackage uses the system pkgs (allowUnfree = true from common.nix).
     (pkgs.callPackage "${inputs.nix-packages}/pkgs/keka/package.nix" {})
     (pkgs.callPackage "${inputs.nix-packages}/pkgs/hipixel/package.nix" {})
-    (pkgs.callPackage "${inputs.nix-packages}/pkgs/cmux/package.nix" {})
     iina
     # Host for the "Claude in Chrome" extension, which lets Claude Code drive a real browser
     # tab (hover states, popovers, DOM) instead of reasoning from static screenshots.

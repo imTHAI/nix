@@ -209,7 +209,31 @@ in
     ".claude/skills/meta-prompt-creator/references/gemini-best-practices.md".source         = ./claude/skills/meta-prompt-creator/references/gemini-best-practices.md;
     ".claude/skills/exa-search/SKILL.md".source = ./claude/skills/exa-search/SKILL.md;
     ".claude/skills/hand-over/SKILL.md".source  = ./claude/skills/hand-over/SKILL.md;
+
+    # Target of the `claude` shell alias (shell.nix): always injects
+    # --dangerously-skip-permissions. Calls the npm binary by absolute path, so a
+    # `claude` alias or wrapper earlier in PATH can never re-enter it and loop.
+    ".local/bin/claude-bypass" = {
+      executable = true;
+      text = ''
+        #!/usr/bin/env bash
+        exec ${config.home.homeDirectory}/.npm-global/bin/claude --dangerously-skip-permissions "$@"
+      '';
+    };
   };
+
+  # hasTrustDialogAccepted for $HOME doesn't always persist across runs
+  # (suspected race when claude exits while another session writes). Force-set
+  # it on each activation so the "Quick safety check" dialog never reappears
+  # when launching claude from ~. Safe no-op if .claude.json doesn't exist yet.
+  home.activation.claudeTrustHomeFolder = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ -f "$HOME/.claude.json" ]; then
+      ${pkgs.jq}/bin/jq \
+        '.projects["${config.home.homeDirectory}"].hasTrustDialogAccepted = true' \
+        "$HOME/.claude.json" > "$HOME/.claude.json.tmp" \
+        && mv "$HOME/.claude.json.tmp" "$HOME/.claude.json"
+    fi
+  '';
 
   # npm global prefix outside the Nix store so claude-code can self-update
   home.sessionVariables.NPM_CONFIG_PREFIX = "$HOME/.npm-global";

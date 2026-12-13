@@ -402,17 +402,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1785873230,
-        "narHash": "sha256-k65TtK/oLyKaizlUnDghlzrOyFvw1gyzi7SWwn9Aou8=",
+        "lastModified": 1797178083,
+        "narHash": "sha256-FPyEhqUF8uY2c81nMOQkjtk6OP6fhD3Yux/Att5jJuY=",
         "owner": "imTHAI",
         "repo": "nix-packages",
-        "rev": "0a8bd456f77b34e453a9d5d8988e905870321b24",
+        "rev": "c680b5d9de88cf8354bc8686be54adb01c39ba78",
         "type": "github"
       },
       "original": {
         "owner": "imTHAI",
         "repo": "nix-packages",
-        "rev": "0a8bd456f77b34e453a9d5d8988e905870321b24",
         "type": "github"
       }
     },

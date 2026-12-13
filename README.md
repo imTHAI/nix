@@ -50,8 +50,7 @@ Approche : **Nix Flakes + nix-darwin + NixOS + Home Manager**
 │   │   ├── apps.nix        # ghostty, mc, nano, gh-dash, packages
 │   │   ├── packages.nix    # packages home kamino
 │   │   ├── firefox.nix     # profil Firefox + extensions + settings
-│   │   ├── claude.nix      # settings.json (hooks rtk + nix), CLAUDE.md, RTK.md, sops inject
-│   │   ├── cmux.nix        # claude-bypass wrapper, cmux.json, patch hasTrustDialogAccepted
+│   │   ├── claude.nix      # settings.json (hooks rtk + nix), CLAUDE.md, RTK.md, sops inject, claude-bypass, patch hasTrustDialogAccepted
 │   │   └── claude/         # assets sourcés (CLAUDE.md, RTK.md, rules/)
 │   └── jakku/              # NixOS VM
 │       ├── default.nix
