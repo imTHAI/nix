@@ -67,7 +67,8 @@ let
         "Bash(git push -f *)"
       ];
     };
-    model = "sonnet";
+    model       = "opus";
+    effortLevel = "high";
     statusLine = {
       type    = "command";
       command = "bash /Users/pbear/.claude/statusline-command.sh";
