@@ -35,7 +35,7 @@
   # other local notification script) — decrypted at activation, age key already
   # configured in claude.nix.
   # Secrets declared here: discord_webhook_url only.
-  # exa_api_key, upstash_url, upstash_token, username, password → claude.nix
+  # exa_api_key, username, password → claude.nix
   # (declared alongside the activation scripts that consume them)
   sops.secrets."discord_webhook_url" = {
     sopsFile = ../../secrets/kamino/discord.yaml;

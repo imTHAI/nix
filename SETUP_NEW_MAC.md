@@ -136,7 +136,7 @@ Le rebuild remet automatiquement en place :
 - Système : packages CLI, dock, Finder, GC, homebrew (casks + brews dont `rtk`)
 - User : zsh + plugins, git, ssh, starship, direnv, gh-dash
 - Firefox : profil + extensions (Bitwarden, SponsorBlock) via NUR
-- Claude Code : `~/.claude/settings.json` (hooks rtk + nix, MCP context7 via sops),
+- Claude Code : `~/.claude/settings.json` (hooks rtk + nix, plugin context7 à connecter une fois via `/mcp`),
   `CLAUDE.md`, `RTK.md`, `rules/`, plus `~/.claude.json` patché (`hasTrustDialogAccepted: true` pour `$HOME`)
 - `~/.local/bin/claude-bypass` (cible de l'alias `claude`) qui ajoute `--dangerously-skip-permissions`
 - sops : décryptage automatique au boot via LaunchAgent (logs dans `~/Library/Logs/SopsNix/`)

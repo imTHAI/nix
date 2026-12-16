@@ -35,7 +35,7 @@ let
     }}'
   '';
 
-  # Static settings.json — secrets are injected at activation time via sops.
+  # Static settings.json, copied into place by the claudeSettings activation.
   # Materialized to a Nix store file so the activation script doesn't have to
   # heredoc the JSON inline (single quotes in hook commands broke '<<<' quoting).
   staticJsonFile = pkgs.writeText "claude-settings-base.json" (builtins.toJSON {
@@ -90,16 +90,9 @@ let
     defaultMode = "bypassPermissions";
     skipDangerousModePermissionPrompt = true;
     theme       = "auto";
-    # context7 credentials injected here so the plugin can read them from settings.json.
-    # nixos and devonthink are configured via ~/.claude.json (claudeMcpServers activation).
-    mcpServers.context7 = {
-      command = "npx";
-      args    = [ "-y" "@upstash/context7-mcp" ];
-      env     = {
-        UPSTASH_REDIS_REST_URL   = "__UPSTASH_URL__";
-        UPSTASH_REDIS_REST_TOKEN = "__UPSTASH_TOKEN__";
-      };
-    };
+    # No mcpServers here: Claude Code ignores that key in settings.json. nixos and
+    # devonthink go through ~/.claude.json (claudeMcpServers activation), context7
+    # comes from its plugin and signs in with OAuth (/mcp).
     hooks = {
       # rtk (Rust Token Killer) rewrites Bash commands transparently before
       # execution to compress output (-80% tokens on git/grep/test/etc).
@@ -179,8 +172,6 @@ in
 {
   sops = {
     age.keyFile = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
-    secrets."upstash_url".sopsFile   = ../../secrets/kamino/claude.yaml;
-    secrets."upstash_token".sopsFile = ../../secrets/kamino/claude.yaml;
     secrets."username".sopsFile    = ../../secrets/kamino/claude.yaml;
     secrets."password".sopsFile    = ../../secrets/kamino/claude.yaml;
     secrets."exa_api_key".sopsFile = ../../secrets/kamino/claude.yaml;
@@ -250,24 +241,10 @@ in
     fi
   '';
 
-  # Write settings.json at activation with secrets injected from sops-decrypted files.
-  # Depends on "sops-nix" (not "sops") — that's the actual DAG entry name used by sops-nix's HM module.
-  # Falls back to tokenless config if the LaunchAgent hasn't decrypted secrets yet (first boot).
-  home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" "sops-nix" ] ''
-    _url_file="${config.sops.secrets."upstash_url".path}"
-    _token_file="${config.sops.secrets."upstash_token".path}"
-
-    if [ -f "$_url_file" ] && [ -f "$_token_file" ]; then
-      ${pkgs.jq}/bin/jq \
-        --arg url   "$(cat "$_url_file")" \
-        --arg token "$(cat "$_token_file")" \
-        '.mcpServers.context7.env.UPSTASH_REDIS_REST_URL   = $url   |
-         .mcpServers.context7.env.UPSTASH_REDIS_REST_TOKEN = $token' \
-        ${staticJsonFile} \
-        > "$HOME/.claude/settings.json"
-    else
-      install -m 0644 ${staticJsonFile} "$HOME/.claude/settings.json"
-    fi
+  # Copied rather than symlinked so settings.json stays writable: Claude Code edits it
+  # at runtime. Those edits are overwritten on the next activation.
+  home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    install -m 0644 ${staticJsonFile} "$HOME/.claude/settings.json"
   '';
 
   # Merge user-level MCP servers into ~/.claude.json (the file the CLI actually reads
