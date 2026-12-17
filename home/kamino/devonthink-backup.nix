@@ -22,7 +22,9 @@ let
     '';
   };
 
-  scriptsDir = "${config.home.homeDirectory}/Library/Application Scripts/com.devon-technologies.think";
+  # The Scripts menu (the scroll icon in DT's menu bar) only lists the Menu/
+  # subfolder; files at the top of com.devon-technologies.think never show up.
+  scriptsDir = "${config.home.homeDirectory}/Library/Application Scripts/com.devon-technologies.think/Menu";
 in
 {
   sops.secrets."restic_devonthink_password" = {
