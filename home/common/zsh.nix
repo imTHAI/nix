@@ -52,6 +52,10 @@
             # anyway leaves a dirty tree and the final push silently sends nothing.
             git commit -m "$msg" || return 1
           fi
+          # Another host may have pushed in the meantime (nixup on jakku commits
+          # flake.lock): rebase first so the build uses that lock and the final
+          # push is not rejected after a successful switch. Abort on conflict.
+          git pull --rebase || return 1
           # Prefetch flake inputs as the user: the sudo'd rebuild would otherwise
           # fetch git+ssh inputs (nix-private) as root, whose ssh has no key.
           nix flake archive || return 1
@@ -63,6 +67,10 @@
           local host=$1
           local cmd=$2
           cd ~/.config/nix || return 1
+          # Pull before updating: a lock pushed by another host would otherwise
+          # conflict with the fresh one. --autostash because uncommitted edits
+          # are allowed here (only flake.lock gets committed).
+          git pull --rebase --autostash || return 1
           nix flake update
           git add flake.lock
           # Skip when the lock didn't change (git commit would exit 1 on an
