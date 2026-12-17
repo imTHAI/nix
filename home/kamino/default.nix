@@ -12,12 +12,14 @@
     ./herdr.nix
     ./calibre.nix
     ./devonthink.nix
+    ./devonthink-backup.nix
     ./listcrush-backup.nix
     ./macos-rc-watch.nix
     ./torrent-watcher.nix
     ./devcache.nix
     ./hoth-rdp.nix
     ./homeassistant.nix
+    ./unifi.nix
     ./macos-settings.nix
   ];
 

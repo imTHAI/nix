@@ -250,6 +250,12 @@ in
   # Merge user-level MCP servers into ~/.claude.json (the file the CLI actually reads
   # for User MCPs, as opposed to ~/.claude/settings.json which is for plugins/settings).
   # jq --argjson preserves the rest of the file (tips history, counters, etc.).
+  #
+  # unifi-network: pinned so a new upstream release never lands mid-session; bump the
+  # version by hand. Credentials come from the sops template in unifi.nix. The three
+  # UNIFI_POLICY_* gates deny every create/update/delete in the MCP itself, on top of
+  # the view-only controller account: lift one per category
+  # (UNIFI_POLICY_NETWORK_<CATEGORY>_<ACTION>=true) only for a deliberate change.
   home.activation.claudeMcpServers = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     _claude_json="$HOME/.claude.json"
     [ -f "$_claude_json" ] || echo '{}' > "$_claude_json"
@@ -260,6 +266,17 @@ in
         "type":"stdio",
         "command":"/Applications/DEVONthink.app/Contents/Library/LoginItems/DEVONthink MCP.app/Contents/MacOS/DEVONthink MCP",
         "args":["--stdio"],"env":{}
+      } |
+      .mcpServers["unifi-network"] = {
+        "type":"stdio",
+        "command":"${pkgs.uv}/bin/uvx",
+        "args":["unifi-network-mcp@0.58.0"],
+        "env":{
+          "UNIFI_SETTINGS_FILE":"${config.sops.templates."unifi-network.env".path}",
+          "UNIFI_POLICY_CREATE":"false",
+          "UNIFI_POLICY_UPDATE":"false",
+          "UNIFI_POLICY_DELETE":"false"
+        }
       }
     ' "$_claude_json" > "$_tmp" && mv "$_tmp" "$_claude_json"
   '';
