@@ -48,7 +48,9 @@
             local msg
             read "msg?Message de commit [chore: rebuild]: "
             : ''${msg:=chore: rebuild}
-            git commit -m "$msg"
+            # Abort on a failed commit (e.g. SSH signing key missing): rebuilding
+            # anyway leaves a dirty tree and the final push silently sends nothing.
+            git commit -m "$msg" || return 1
           fi
           # Prefetch flake inputs as the user: the sudo'd rebuild would otherwise
           # fetch git+ssh inputs (nix-private) as root, whose ssh has no key.
@@ -63,7 +65,12 @@
           cd ~/.config/nix || return 1
           nix flake update
           git add flake.lock
-          git commit -m "chore: flake update"
+          # Skip when the lock didn't change (git commit would exit 1 on an
+          # empty commit); abort when the commit itself fails, same rationale
+          # as _nixrebuild.
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: flake update" || return 1
+          fi
           # Same prefetch rationale as _nixrebuild above.
           nix flake archive || return 1
           sudo $cmd switch --flake ~/.config/nix#$host || return 1
