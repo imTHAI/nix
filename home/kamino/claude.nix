@@ -257,12 +257,8 @@ in
   # the view-only controller account: lift one per category
   # (UNIFI_POLICY_NETWORK_<CATEGORY>_<ACTION>=true) only for a deliberate change.
   # The most specific variable wins (unifi_core.policy_gate.env_var_names), so a
-  # category gate overrides the global "false".
-  # TEMPORARY (2026-12-17): firewall policy, port forward and network writes opened
-  # for the cleanup that followed the config audit and the "Exposed" VLAN migration
-  # (RAG: UDM/Research). Firewall zone CRUD is gated by FIREWALL_POLICIES (the
-  # "firewall" category maps to it). Remove every UNIFI_POLICY_NETWORK_* gate and set
-  # the controller role back to View Only once done.
+  # category gate overrides the global "false". Firewall zone CRUD is gated by
+  # FIREWALL_POLICIES (the "firewall" category maps to it).
   home.activation.claudeMcpServers = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     _claude_json="$HOME/.claude.json"
     [ -f "$_claude_json" ] || echo '{}' > "$_claude_json"
@@ -282,15 +278,7 @@ in
           "UNIFI_SETTINGS_FILE":"${config.sops.templates."unifi-network.env".path}",
           "UNIFI_POLICY_CREATE":"false",
           "UNIFI_POLICY_UPDATE":"false",
-          "UNIFI_POLICY_DELETE":"false",
-          "UNIFI_POLICY_NETWORK_FIREWALL_POLICIES_CREATE":"true",
-          "UNIFI_POLICY_NETWORK_FIREWALL_POLICIES_UPDATE":"true",
-          "UNIFI_POLICY_NETWORK_FIREWALL_POLICIES_DELETE":"true",
-          "UNIFI_POLICY_NETWORK_PORT_FORWARDS_DELETE":"true",
-          "UNIFI_POLICY_NETWORK_PORT_FORWARDS_CREATE":"true",
-          "UNIFI_POLICY_NETWORK_PORT_FORWARDS_UPDATE":"true",
-          "UNIFI_POLICY_NETWORK_NETWORKS_CREATE":"true",
-          "UNIFI_POLICY_NETWORK_NETWORKS_UPDATE":"true"
+          "UNIFI_POLICY_DELETE":"false"
         }
       }
     ' "$_claude_json" > "$_tmp" && mv "$_tmp" "$_claude_json"
