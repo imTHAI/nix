@@ -77,6 +77,31 @@
         echo "RDAP indisponible, bascule sur WHOIS..." >&2
         whois "$1"
       }
+      # OpenCanary summary over the last N hours (default 24). The honeypot (10.0.2.32,
+      # reached from the WAN through the "Port ssh trapped" forward) writes JSON lines to
+      # a RotatingFileHandler on the appdata share; the glob also picks up rotated files.
+      # Internal sources are the real signal (lateral movement): HA already pushes those
+      # live through the opencanary webhook automation, this is for the internet noise.
+      # -R + fromjson? skips non-JSON lines; the cutoff is computed in jq because GNU and
+      # BSD date disagree on relative dates and both can be first in PATH here.
+      canary() {
+        local hours=''${1:-24}
+        ssh coruscant 'cat /mnt/user/appdata/opencanary/opencanary.log*' |
+          jq -nrR --argjson hours "$hours" '
+            (now - $hours * 3600 | strflocaltime("%Y-%m-%d %H:%M:%S")) as $since
+            | [inputs | fromjson? | select((.src_host // "") != "" and .local_time_adjusted >= $since)] as $e
+            | ($e | map(select(.logdata.USERNAME))) as $auth
+            | "Depuis \($since) (\($hours)h)",
+              "Connexions : \($e | map(select(.logtype == 4000 or .logtype == 2000)) | length)   Tentatives de login : \($auth | length)",
+              "Sources internes : \($e | map(.src_host | select(test("^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)"))) | unique | join(", ") | if . == "" then "aucune" else . end)",
+              "",
+              "Top IP :",
+              ($e | group_by(.src_host) | map({ip: .[0].src_host, n: length}) | sort_by(-.n) | .[:10][] | "  \(.n)\t\(.ip)"),
+              "",
+              "Top identifiants (user / mot de passe) :",
+              ($auth | group_by([.logdata.USERNAME, .logdata.PASSWORD]) | map({k: "\(.[0].logdata.USERNAME) / \(.[0].logdata.PASSWORD // "")", n: length}) | sort_by(-.n) | .[:15][] | "  \(.n)\t\(.k)")
+          '
+      }
     '';
   };
 }
