@@ -84,19 +84,33 @@
       # live through the opencanary webhook automation, this is for the internet noise.
       # -R + fromjson? skips non-JSON lines; the cutoff is computed in jq because GNU and
       # BSD date disagree on relative dates and both can be first in PATH here.
+      # Countries come from ip-api.com's batch endpoint (no key, 100 IPs per call, the
+      # free tier is HTTP only). It runs between two jq passes over the same log, so the
+      # prelude computing $e and $top is shared. A lookup failure only blanks the column.
       canary() {
-        local hours=''${1:-24}
-        ssh coruscant 'cat /mnt/user/appdata/opencanary/opencanary.log*' |
-          jq -nrR --argjson hours "$hours" '
-            (now - $hours * 3600 | strflocaltime("%Y-%m-%d %H:%M:%S")) as $since
-            | [inputs | fromjson? | select((.src_host // "") != "" and .local_time_adjusted >= $since)] as $e
+        local hours=''${1:-24} log top geo
+        log=$(ssh coruscant 'cat /mnt/user/appdata/opencanary/opencanary.log*') || return
+        local prelude='
+          def private: test("^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)");
+          (now - $hours * 3600 | strflocaltime("%Y-%m-%d %H:%M:%S")) as $since
+          | [inputs | fromjson? | select((.src_host // "") != "" and .local_time_adjusted >= $since)] as $e
+          | ($e | group_by(.src_host) | map({ip: .[0].src_host, n: length}) | sort_by(-.n) | .[:10]) as $top
+        '
+        top=$(print -r -- "$log" | jq -ncR --argjson hours "$hours" "$prelude"' | $top | map(.ip)')
+        # Without pipefail a curl failure surfaces as empty output, hence the fallback.
+        geo=$(curl -sf --max-time 5 -d "$top" 'http://ip-api.com/batch?fields=query,country&lang=fr' |
+          jq -c 'map({(.query): .country}) | add // {}' 2>/dev/null)
+        [[ -n "$geo" ]] || geo='{}'
+        print -r -- "$log" |
+          jq -nrR --argjson hours "$hours" --argjson geo "$geo" "$prelude"'
             | ($e | map(select(.logdata.USERNAME))) as $auth
             | "Depuis \($since) (\($hours)h)",
               "Connexions : \($e | map(select(.logtype == 4000 or .logtype == 2000)) | length)   Tentatives de login : \($auth | length)",
-              "Sources internes : \($e | map(.src_host | select(test("^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)"))) | unique | join(", ") | if . == "" then "aucune" else . end)",
+              "Sources internes : \($e | map(.src_host | select(private)) | unique | join(", ") | if . == "" then "aucune" else . end)",
               "",
               "Top IP :",
-              ($e | group_by(.src_host) | map({ip: .[0].src_host, n: length}) | sort_by(-.n) | .[:10][] | "  \(.n)\t\(.ip)"),
+              # Padding to 16 keeps the country column aligned for any IPv4 address.
+              ($top[] | "  \(.n)\t\(.ip + " " * (16 - (.ip | length)))\(if .ip | private then "réseau local" else $geo[.ip] // "?" end)"),
               "",
               "Top identifiants (user / mot de passe) :",
               ($auth | group_by([.logdata.USERNAME, .logdata.PASSWORD]) | map({k: "\(.[0].logdata.USERNAME) / \(.[0].logdata.PASSWORD // "")", n: length}) | sort_by(-.n) | .[:15][] | "  \(.n)\t\(.k)")
