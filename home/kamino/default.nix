@@ -17,6 +17,7 @@
     ./macos-rc-watch.nix
     ./torrent-watcher.nix
     ./devcache.nix
+    ./canary.nix
     ./hoth-rdp.nix
     ./homeassistant.nix
     ./unifi.nix
