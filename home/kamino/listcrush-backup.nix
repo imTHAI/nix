@@ -57,10 +57,9 @@ let
       esac
 
       # `supabase db dump` runs pg_dump inside a container, so it needs a live
-      # Docker daemon. Colima is only started by its RunAtLoad agent at login;
-      # once stopped (manually, or a crash) it stays down until the next login
-      # and every nightly run fails. Bring it up on demand and put it back down
-      # afterwards, so the job doesn't override a deliberate `colima stop`.
+      # Docker daemon. Colima has no login agent (its VM costs ~2 GB of RAM
+      # kept up for nothing), so this job is what brings it up: start on demand
+      # and put it back down afterwards, unless it was already running.
       # DOCKER_HOST is explicit because launchd's environment doesn't carry the
       # docker context colima registers for interactive shells.
       colima=/run/current-system/sw/bin/colima

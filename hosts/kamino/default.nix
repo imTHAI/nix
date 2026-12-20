@@ -66,15 +66,9 @@
     colima
   ];
 
-  launchd.user.agents.colima = {
-    serviceConfig = {
-      ProgramArguments = [ "/bin/sh" "-c" "/run/current-system/sw/bin/colima start" ];
-      RunAtLoad = true;
-      KeepAlive = false;
-      StandardOutPath = "/tmp/colima-launch.log";
-      StandardErrorPath = "/tmp/colima-launch-error.log";
-    };
-  };
+  # No login agent for colima: its VM pins ~2 GB of the 8 GB RAM for days and
+  # pushed kamino into heavy swap. Docker is only needed by listcrush-backup,
+  # which starts and stops colima itself; run `colima start` by hand otherwise.
 
   # Casks (alfred, etc.) ne sont mis à jour par nixrb que si autoUpdate=true
   # (désactivé, voir system/darwin.nix) — sans quoi ils restent figés sur le
