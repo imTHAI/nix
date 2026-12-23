@@ -259,6 +259,12 @@ in
   # The most specific variable wins (unifi_core.policy_gate.env_var_names), so a
   # category gate overrides the global "false". Firewall zone CRUD is gated by
   # FIREWALL_POLICIES (the "firewall" category maps to it).
+  #
+  # sharp-search: web search + fetch that gets past bot checks (Reddit, Cloudflare).
+  # Ships only as a Docker image and kamino runs no Docker daemon, so it lives on
+  # coruscant (Unraid template my-sharp-search.xml, image pinned by digest) and is
+  # reached over Streamable HTTP. No auth on that endpoint: LAN only, and the MCP is
+  # simply unreachable off-LAN.
   home.activation.claudeMcpServers = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     _claude_json="$HOME/.claude.json"
     [ -f "$_claude_json" ] || echo '{}' > "$_claude_json"
@@ -280,7 +286,8 @@ in
           "UNIFI_POLICY_UPDATE":"false",
           "UNIFI_POLICY_DELETE":"false"
         }
-      }
+      } |
+      .mcpServers["sharp-search"] = {"type":"http","url":"http://10.0.2.2:8765/mcp"}
     ' "$_claude_json" > "$_tmp" && mv "$_tmp" "$_claude_json"
   '';
 

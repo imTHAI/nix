@@ -98,6 +98,17 @@ option), mais son index est décalé et il produit des faux négatifs. Deux règ
   `nix flake metadata --json` dans `~/.config/nix`. La version d'unstable ne dit rien de ce
   qui sera réellement installé tant que `nix flake update` n'a pas tourné.
 
+## MCP `sharp-search` — fetch des pages bloquées
+
+Container sur coruscant (`http://10.0.2.2:8765/mcp`, LAN uniquement). Son `fetch` passe les
+anti-bots là où WebFetch échoue.
+- **Reddit : toujours `sharp-search` fetch**, avec l'URL réécrite en `old.reddit.com` (fil
+  complet, pas de challenge ; `www.reddit.com` ne rend que les premiers commentaires).
+  Pages longues : suivre `offset`.
+- Autres sites : WebFetch d'abord, `sharp-search` fetch si bloqué (403, Cloudflare, page vide).
+- Doc de bibliothèques : Context7 reste prioritaire.
+- Injoignable hors LAN : basculer sur Claude in Chrome, ne pas conclure que la page est inaccessible.
+
 ## Setup machines
 - **kamino** : macOS, nix-darwin + home-manager
 - **jakku** : NixOS (VM)
