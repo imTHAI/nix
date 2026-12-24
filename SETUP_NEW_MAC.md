@@ -13,7 +13,52 @@ xcode-select --install
 
 ---
 
-## 2. Installer Nix
+## 2. Restaurer les clés SSH et age
+
+À faire **avant** le premier build : la flake récupère `nix-private` en `git+ssh`, et sops-nix
+déchiffre les secrets pendant l'activation. Sans ces deux clés, le build ou l'activation échoue.
+
+Récupérer depuis Bitwarden la clé privée SSH et `keys.txt` (clé age) :
+
+```bash
+mkdir -p ~/.ssh ~/.config/sops/age && chmod 700 ~/.ssh
+nano ~/.ssh/id_ed25519                 # coller la clé privée SSH
+nano ~/.config/sops/age/keys.txt       # coller la clé age
+chmod 600 ~/.ssh/id_ed25519 ~/.config/sops/age/keys.txt
+
+# Régénérer la clé publique (ne crée pas une nouvelle identité)
+ssh-keygen -y -f ~/.ssh/id_ed25519 > ~/.ssh/id_ed25519.pub
+
+# Passphrase dans le Keychain : l'agent launchd ssh-add-keychain la relit à chaque login.
+# /usr/bin/ssh-add obligatoire, l'option est un patch Apple absent d'openssh nixpkgs.
+/usr/bin/ssh-add --apple-use-keychain ~/.ssh/id_ed25519
+```
+
+GitHub passe par `ssh.github.com:443` (le port 22 sortant est instable sur ce réseau).
+Home-manager pose cette config, mais seulement après le premier build : en mettre une
+provisoire, qu'il renommera en `config.before-hm`.
+
+```bash
+printf 'Host github.com\n  Hostname ssh.github.com\n  Port 443\n  User git\n' > ~/.ssh/config
+ssh-keyscan -p 443 ssh.github.com >> ~/.ssh/known_hosts
+ssh -T git@github.com
+# → "Hi <user>! You've successfully authenticated..."
+```
+
+> **Gotcha `Host key verification failed` malgré une bonne clé GitHub** : `known_hosts` doit
+> avoir une entrée pour l'hostname réellement utilisé (`ssh.github.com`), pas seulement pour
+> `github.com`. C'est le rôle du `ssh-keyscan` ci-dessus.
+
+> **Machine supplémentaire (pas un remplacement)** : générer une identité propre au lieu de
+> restaurer celle de kamino, puis ajouter la clé publique sur **github.com → Settings → SSH Keys** :
+> ```bash
+> ssh-keygen -t ed25519 -C "pbear@<nom-machine>"
+> ```
+> Pour la clé age, voir « Ajouter un nouveau Mac à la config » en bas de page.
+
+---
+
+## 3. Installer Nix
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
@@ -23,21 +68,28 @@ Ferme et rouvre le terminal après l'install.
 
 ---
 
-## 3. Cloner la config
+## 4. Cloner la config
 
 ```bash
 mkdir -p ~/.config
 git clone git@github.com:imTHAI/nix.git ~/.config/nix
 ```
 
-> Si la clé SSH n'est pas encore configurée, utilise HTTPS :
+> En dépannage, le clone HTTPS marche sans clé (mais pas le build, à cause de `nix-private`) :
 > ```bash
 > git clone https://github.com/imTHAI/nix.git ~/.config/nix
 > ```
 
+Vérifier que la clé age déchiffre bien les secrets (rien n'est affiché à part `OK`) :
+
+```bash
+SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt nix shell nixpkgs#sops -c \
+  sops -d ~/.config/nix/secrets/kamino/claude.yaml >/dev/null && echo OK
+```
+
 ---
 
-## 4. Premier build
+## 5. Premier build
 
 > **Gotcha Full Disk Access** : à faire *avant* le premier build. macOS bloque plusieurs
 > opérations sinon (`mkdir: Operation not permitted` sur `~/Library/Application Support/*`,
@@ -62,7 +114,8 @@ git clone git@github.com:imTHAI/nix.git ~/.config/nix
 > **Gotcha SSH** : `sudo darwin-rebuild` s'exécute en `root`, dont le `$HOME` retombe sur
 > `/var/root` (pas `/Users/pbear`, qui ne lui appartient pas). Si la flake fetch un repo privé
 > en SSH (ex. `nix-private`), root n'a pas accès à tes clés → `git@github.com: Permission
-> denied (publickey)`. Fix :
+> denied (publickey)`. Le `nix flake archive` ci-dessous l'évite en récupérant les inputs avec
+> ton compte. Si l'erreur apparaît quand même :
 > ```bash
 > sudo mkdir -p /var/root/.ssh
 > sudo ln -s /Users/pbear/.ssh/id_ed25519 /var/root/.ssh/id_ed25519
@@ -71,14 +124,17 @@ git clone git@github.com:imTHAI/nix.git ~/.config/nix
 > (Sans risque : root a de toute façon accès total à `/Users/pbear` via sudo.)
 
 ```bash
-# Pour kamino (Mac Mini M1) :
+# Récupère les inputs (dont nix-private) avec la clé SSH de l'utilisateur, pas celle de root
+nix flake archive ~/.config/nix
+
+# Pour kamino :
 sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake ~/.config/nix#kamino
 
 # Pour un nouveau Mac (nouveau nom à créer dans hosts/) :
 sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake ~/.config/nix#<nom>
 ```
 
-> **Gotcha `/etc/nix/nix.custom.conf`** : le Determinate Systems installer (étape 2) crée ce
+> **Gotcha `/etc/nix/nix.custom.conf`** : le Determinate Systems installer (étape 3) crée ce
 > fichier, et nix-darwin refuse d'écraser un fichier `/etc/nix/*` qu'il ne gère pas encore →
 > `error: Unexpected files in /etc, aborting activation`. Fix (vérifier le contenu avant si tu
 > veux être sûr de rien perdre, mais c'est un fichier généré par l'installer, rien de custom) :
@@ -143,51 +199,10 @@ Le rebuild remet automatiquement en place :
 
 ---
 
-## 5. Configurer la clé SSH
-
-```bash
-# Générer une nouvelle clé
-ssh-keygen -t ed25519 -C "pbear@<nom-machine>"
-
-# Afficher la clé publique à ajouter sur GitHub
-cat ~/.ssh/id_ed25519.pub
-```
-
-Ajouter sur **github.com → Settings → SSH Keys**.
-
-> **Gotcha clé restaurée (pas régénérée)** : si tu restaures une clé privée existante
-> (Bitwarden ou autre) au lieu d'en générer une nouvelle, le `.pub` n'est pas forcément
-> présent. Le régénérer à partir de la privée (ne crée pas une nouvelle identité, récupère
-> juste la clé publique correspondante) :
-> ```bash
-> ssh-keygen -y -f ~/.ssh/id_ed25519 > ~/.ssh/id_ed25519.pub
-> ```
-> Si la clé a une passphrase, il faut aussi la charger dans l'agent — sinon `git push` et
-> la signature de commit SSH échouent en `Permission denied (publickey)` :
-> ```bash
-> ssh-add ~/.ssh/id_ed25519
-> ```
-
-> **Gotcha `Host key verification failed` malgré une bonne clé GitHub** : si `~/.ssh/config`
-> route `github.com` via `ssh.github.com:443` (contournement firewall, cf. config actuelle),
-> `known_hosts` doit avoir une entrée pour l'hostname réellement utilisé (`ssh.github.com`),
-> pas seulement pour `github.com` — sinon la vérification échoue même si la clé de GitHub
-> stockée est correcte. Fix :
-> ```bash
-> ssh-keyscan -p 443 ssh.github.com >> ~/.ssh/known_hosts
-> ```
-> Vérifier l'ensemble (clé + known_hosts) avec :
-> ```bash
-> ssh -T git@github.com
-> # → "Hi <user>! You've successfully authenticated..."
-> ```
-
----
-
-## 5bis. Credentials git HTTPS (git.leet.la et autres remotes HTTPS)
+## 6. Credentials git HTTPS (git.leet.la et autres remotes HTTPS)
 
 Les repos self-hosted (`pea-rebalancer-dca`, `instascrap`, `listcrush`, etc.) pointent sur
-`https://git.leet.la/...`, pas en SSH — la clé SSH de l'étape 5 ne les couvre pas.
+`https://git.leet.la/...`, pas en SSH — la clé SSH de l'étape 2 ne les couvre pas.
 
 `credential.helper = osxkeychain` est nix-géré (`home/common/git.nix`), donc rien à configurer :
 il suffit de pousser une fois pour que macOS demande username + token, et le Keychain retient
@@ -209,36 +224,23 @@ git push
 
 ---
 
-## 6. Restaurer la clé age (sops)
-
-Récupère `keys.txt` depuis Bitwarden et place-la :
-
-```bash
-mkdir -p ~/.config/sops/age
-# colle le contenu depuis Bitwarden :
-nano ~/.config/sops/age/keys.txt
-```
-
-Vérifie que sops fonctionne :
-```bash
-sops -d ~/.config/nix/secrets/kamino/secrets.yaml
-```
-
----
-
 ## 7. Restaurer `~/Applications/bin`
 
-Scripts perso non trackés dans ce repo (ex: `torrent_watcher.py`, `backup_supabase.py`,
-`mount_smb.py`, `csv2ynab.py`...), sauvegardés via rsync sur iCloud Drive :
+Scripts perso non trackés dans ce repo (ex: `torrent_watcher.py`, `mount_smb.py`,
+`csv2ynab.py`...), sauvegardés sur coruscant par l'alias `sync_bin` :
 
 ```bash
-cp -R "$HOME/Library/Mobile Documents/com~apple~CloudDocs/<dossier-backup>" ~/Applications/bin
+mkdir -p ~/Applications/bin
+rsync -avh coruscant:/mnt/user/backups/bin/ ~/Applications/bin/
 ```
+
+> Ne pas utiliser la copie iCloud (`Backups/bin`) : elle n'est plus alimentée et il y manque
+> notamment `torrent_watcher.py`.
 
 Le LaunchAgent `torrentwatcher` est géré par Nix (`home/kamino/torrent-watcher.nix`) et se
 recrée tout seul au rebuild — il pointe vers `~/Applications/bin/torrent_watcher.py`, donc
-cette étape doit précéder le premier lancement du service (sinon il tourne en échec jusqu'au
-retour du script, sans conséquence — `KeepAlive` le relance).
+il tourne en échec jusqu'au retour du script, sans conséquence : `KeepAlive` le relance. Même
+chose pour `mount-smb`, relancé toutes les 30 min.
 
 ---
 
@@ -257,6 +259,8 @@ chemin au premier lancement de chaque app :
 Safari est le navigateur principal désormais — Firefox n'est utile que si tu en as encore
 besoin ponctuellement.
 
+0. Installer Firefox à la main : le cask est désactivé pour l'instant (voir le commentaire dans
+   `hosts/kamino/default.nix`)
 1. Lancer Firefox une première fois (crée le profil)
 2. Se connecter à **Firefox Sync** → bookmarks, historique, onglets épinglés reviennent
 3. Les extensions (Bitwarden, SponsorBlock) sont déjà installées via Nix
@@ -296,8 +300,24 @@ Téléchargements directs à refaire à la main :
 - VueScan
 - Windows App
 
-Une fois DEVONthink installé, ouvrir la base `RAG` (mémoire documentaire des projets, utilisée
-par le MCP devonthink de Claude Code) — invisible au MCP tant qu'elle n'est pas ouverte dans l'app.
+### DEVONthink
+
+1. **Bases** : classer ce qui reste dans la boîte globale (stockée hors de `~/Databases`, donc non
+   copiée ici), quitter DEVONthink sur l'ancien Mac, éjecter `/Volumes/Personnel`, puis copier
+   `~/Databases` en entier vers le même chemin. Copier les bases plutôt que restaurer un export
+   restic : l'export rend les fichiers, pas la base ni son UUID, que `CLAUDE.md` référence.
+2. Monter `Personnel.sparseimage`, puis ouvrir les bases. `RAG` (mémoire documentaire des projets)
+   est invisible au MCP tant qu'elle n'est pas ouverte dans l'app.
+3. **Réglages → AI → MCP** : Launch at login, Accept Connections = *From the local network*,
+   créer un bearer token et le recoller dans OpenBot sur coruscant.
+4. **Réglages → Files → Markdown** : pointer Style Sheet et JavaScript vers
+   `~/.config/devonthink/markdown.css` et `markdown.js`.
+
+> **Ne jamais choisir « From this Mac only »** : ce mode sert localhost sans authentification, et
+> le relais `devonthink-mcp-relay` exposerait alors les bases sans token.
+
+Restauration de secours, si l'ancien Mac n'est plus disponible :
+`dt-restic restore latest --tag RAG --target <dossier>` (idem `--tag Personnel`).
 
 ---
 
@@ -368,7 +388,7 @@ Récupère la clé depuis Bitwarden ("OpenRouter API Key (DEVONthink)") et colle
 gh auth login
 ```
 
-Choisir `GitHub.com` → `HTTPS` (ou `SSH` si la clé de l'étape 5 est déjà en place) →
+Choisir `GitHub.com` → `HTTPS` (ou `SSH` si la clé de l'étape 2 est déjà en place) →
 authentification via navigateur. Le token est stocké dans le Keychain macOS (pas dans
 `~/.config/gh/`, qui est un symlink Nix vers le store, donc en lecture seule et non adapté
 à un token qui doit persister).
@@ -385,9 +405,56 @@ authentification via navigateur. Le token est stocké dans le Keychain macOS (pa
 
 ---
 
+## 17. État hors Nix à recopier depuis l'ancien Mac
+
+Rien de tout ça n'est dans le repo ni recréé par un login :
+
+- **App Store Connect** : copier `~/.appstoreconnect` en entier. Apple ne laisse télécharger une
+  clé `.p8` qu'une seule fois, une clé perdue doit être révoquée et recréée.
+- **Certificats de signature Apple** : dans Trousseaux d'accès, exporter les identités *Apple
+  Development* et *Apple Distribution* (avec leur clé privée) en `.p12`, puis importer sur le
+  nouveau Mac. Vérifier avec `security find-identity -v -p codesigning`.
+- **Clés API en fichier** : `~/.config/openrouter-key`, `~/.config/govee/`.
+- **Little Snitch** : activer **Réglages → Security → Allow access via Terminal**, sinon le remap
+  des règles à chaque rebuild est ignoré (voir `hosts/kamino/littlesnitch.nix`).
+- **Projets** : les repos poussés se reclonent. Repérer avant ceux qui n'ont pas de remote ou qui
+  ont du travail local :
+  ```bash
+  for d in ~/Projects/*/; do
+    [ -e "$d/.git" ] || { echo "SANS GIT     $d"; continue; }
+    [ -n "$(git -C "$d" remote)" ] || echo "SANS REMOTE  $d"
+    [ -z "$(git -C "$d" status --porcelain)" ] || echo "MODIFIÉ      $d"
+    [ -z "$(git -C "$d" log --branches --not --remotes --oneline)" ] || echo "NON POUSSÉ   $d"
+  done
+  ```
+
+---
+
+## Remplacer kamino par un nouveau Mac
+
+Le nouveau garde le nom `kamino` : flake, alias, secrets, relais DEVONthink et règle UDM en
+dépendent. L'ordre évite d'avoir deux `kamino` sur le réseau.
+
+1. Sur l'ancien : `sync_bin`, sauvegarde DEVONthink (menu Scripts → Backup database) pour chaque
+   base, puis une dernière sauvegarde Time Machine.
+2. Renommer l'ancien (nouvel hôte dans la flake, voir ci-dessous) et rebuild. Il ne doit plus
+   faire tourner les agents de kamino.
+3. Sur l'UDM, passer la réservation DHCP `192.168.12.3` de la MAC de l'ancien à celle du nouveau.
+   Cette IP est en dur dans `home/kamino/devonthink.nix` et dans la règle « Allow unraid OpenBot
+   to DT ».
+4. Dérouler ce guide sur le nouveau, en restaurant les clés existantes (étape 2).
+5. Rebrancher les disques externes (`TB_500Go`, Time Machine) sur le nouveau : `devcache` et les
+   bibliothèques Calibre et Photos en dépendent.
+
+---
+
 ## Ajouter un nouveau Mac à la config
 
 Si c'est une nouvelle machine (pas kamino) :
+
+> **Ne copier kamino que pour un second poste de travail.** Ses agents launchd tourneraient sur
+> les deux machines (backup listcrush, torrentwatcher, relais DEVONthink...). Pour un serveur,
+> partir d'un `hosts/<nom>` minimal et n'importer que les modules utiles.
 
 ```bash
 # 1. Créer hosts/<nom>/default.nix en copiant kamino comme base
@@ -407,7 +474,8 @@ cp -r ~/.config/nix/home/kamino ~/.config/nix/home/<nom>
 
 # 6. Générer une clé age et mettre à jour .sops.yaml
 age-keygen -o ~/.config/sops/age/keys.txt
-# → ajouter la clé publique dans .sops.yaml
+# → ajouter la clé publique dans .sops.yaml, avec une règle pour secrets/<nom>/
+# secrets/kamino/ n'est chiffré que pour kamino : recréer dans secrets/<nom>/ les secrets utiles
 
 # 7. Commiter et pusher
 nixrb
