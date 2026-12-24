@@ -203,11 +203,22 @@ in
     # Target of the `claude` shell alias (shell.nix): always injects
     # --dangerously-skip-permissions. Calls the npm binary by absolute path, so a
     # `claude` alias or wrapper earlier in PATH can never re-enter it and loop.
+    # Auto-updates triggered by other running sessions go through `npm install -g`,
+    # which removes the binary for a few seconds while it swaps the package. Wait up
+    # to 15s for it to come back; past that, exec fails with the usual error.
     ".local/bin/claude-bypass" = {
       executable = true;
       text = ''
         #!/usr/bin/env bash
-        exec ${config.home.homeDirectory}/.npm-global/bin/claude --dangerously-skip-permissions "$@"
+        bin=${config.home.homeDirectory}/.npm-global/bin/claude
+        if [ ! -x "$bin" ]; then
+          echo "claude: binary missing, probably mid-update, waiting up to 15s..." >&2
+          for _ in {1..75}; do
+            sleep 0.2
+            [ -x "$bin" ] && break
+          done
+        fi
+        exec "$bin" --dangerously-skip-permissions "$@"
       '';
     };
   };
