@@ -215,11 +215,27 @@ si les deux existent, tout est en place. Sinon, voir « Dépannage du build » p
 
 Lancer ensuite Herdr une première fois, puis dans **Réglages Système → Confidentialité et sécurité** :
 
-- **Accès complet au disque** : ajouter `/Applications/Herdr.app` (et retirer Terminal si voulu).
+- **Accès complet au disque** : ajouter `/Applications/Herdr.app` **et**
+  `~/.local/share/herdr-core/active/Herdr Core.app` (Cmd+Shift+G pour coller le chemin). Les terminaux
+  tournent sous Herdr Core : l'accès donné à `Herdr.app` seul ne leur sert à rien. Retirer Terminal si voulu.
 - **Enregistrement de l'écran et audio système** : ajouter
-  `~/.local/share/herdr-core/active/Herdr Core.app` (Cmd+Shift+G pour coller le chemin), puis relancer
-  Herdr. Les sessions Claude Code tournent sous cette app : sans ça, `screencapture` échoue avec
+  `~/.local/share/herdr-core/active/Herdr Core.app` (Cmd+Shift+G pour coller le chemin). Les
+  sessions Claude Code tournent sous cette app : sans ça, `screencapture` échoue avec
   `could not create image from display`. À réaccorder si l'autorisation saute après une mise à jour.
+
+Ces accès ne valent qu'après redémarrage de Herdr Core, qui continue de tourner quand on quitte Herdr.
+Quitter Herdr (Cmd+Q), puis depuis l'app **Terminal** (la commande ferme tous les terminaux Herdr) :
+
+```bash
+~/.local/bin/herdr-core server stop
+pkill -x herdr-core
+pgrep -fl herdr-core   # ne doit plus rien afficher
+```
+
+`server restart` ne suffit pas : il garde les programmes en cours, donc l'ancien processus sans l'accès.
+
+Rouvrir Herdr et vérifier dans un de ses terminaux : `/bin/ls ~/Library/Safari` doit lister des fichiers,
+pas répondre `Operation not permitted`.
 
 Relancer ensuite un build (`nixrb`) : Herdr crée `keys.json` et `settings.json` dans `~/.config/herdr-app/`
 à son premier lancement, donc le premier build n'a pas pu y ajouter le raccourci `cmd-shift-r` (fenêtre
