@@ -330,6 +330,7 @@ Scripts perso non trackés dans ce repo (ex: `torrent_watcher.py`, `mount_smb.py
 `ynab_conversion.py`...), sauvegardés sur coruscant par l'alias `sync_bin` :
 
 ```bash
+ssh coruscant echo OK   # répondre « yes » : sans ça, la sauvegarde DEVONthink (restic) échoue aussi
 mkdir -p ~/Applications/bin
 rsync -avh coruscant:/mnt/user/backups/bin/ ~/Applications/bin/
 ```
@@ -409,8 +410,20 @@ Téléchargements directs à refaire à la main :
    créer un bearer token et le recoller dans OpenBot sur coruscant.
 4. **Réglages → Files → Markdown** : pointer Style Sheet et JavaScript vers
    `~/.config/devonthink/markdown.css` et `markdown.js`.
-5. **Règles, métadonnées et script perso** : ils ne sont pas dans les bases. Quitter DEVONthink, puis
-   les reprendre de la copie iCloud :
+5. **Boîte globale, règles, métadonnées, préférences (polices…) et scripts** : ils ne sont pas dans les
+   bases. Quitter DEVONthink **sur les deux Macs**, puis, depuis le nouveau (remplace la boîte globale
+   d'ici, qui doit être vide) :
+   ```bash
+   A="Library/Application Support/DEVONthink"
+   trash ~/"$A/Inbox.dtBase2"
+   ssh pbear@bespin.local "defaults export com.devon-technologies.think - > /tmp/dt-prefs.plist
+     /usr/bin/tar -C ~ -cf - '$A'/{Inbox.dtBase2,Inbox,BatchProcessing.plist,CustomMetaData.plist,SmartGroups.plist,SmartRules.plist} \
+       'Library/Application Scripts/com.devon-technologies.think' -C /tmp dt-prefs.plist" \
+     | /usr/bin/tar -C ~ -xpf -
+   defaults import com.devon-technologies.think ~/dt-prefs.plist && trash ~/dt-prefs.plist
+   ```
+   Si l'ancien Mac n'est plus disponible, règles, métadonnées et script perso sont dans la copie iCloud
+   (ni la boîte globale ni les préférences) :
    ```bash
    B=~/Library/"Mobile Documents"/com~apple~CloudDocs/Backups/Devonthink
    cp "$B"/Reglages/*.plist ~/Library/"Application Support"/DEVONthink/
