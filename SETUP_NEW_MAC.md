@@ -207,10 +207,11 @@ Le rebuild remet automatiquement en place :
 ### Après : vérifier
 
 ```bash
-ls ~/.local/state/nix/profiles/home-manager ~/.zshrc
+ls ~/.zshrc ~/.ssh/smb_credentials
 ```
 
-Si les deux existent, tout est en place. Sinon, voir « activation qui s'arrête en silence » plus bas.
+`smb_credentials` est écrit par la toute dernière étape du build, avec un secret déchiffré par sops :
+si les deux existent, tout est en place. Sinon, voir « Dépannage du build » plus bas.
 
 Lancer ensuite Herdr une première fois, puis dans **Réglages Système → Confidentialité et sécurité** :
 
