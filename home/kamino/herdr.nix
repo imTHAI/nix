@@ -51,6 +51,16 @@ in
       ${pkgs.jq}/bin/jq '.global["cmd-shift-r"] = "mod.open:revive"' "$_keys" > "$_keys.tmp"
       mv "$_keys.tmp" "$_keys"
     fi
+
+    # Default "auto" sends Option as Alt on US/ABC layouts, which kills dead
+    # keys (option-e e -> é). "off" keeps native Option input. Like keys.json,
+    # the file only exists after Herdr's first launch, and a value chosen in
+    # Settings > Keyboard wins.
+    _settings="$HOME/.config/herdr-app/settings.json"
+    if [ -f "$_settings" ] && ${pkgs.jq}/bin/jq -e 'has("option_as_alt") | not' "$_settings" >/dev/null 2>&1; then
+      ${pkgs.jq}/bin/jq '.option_as_alt = "off"' "$_settings" > "$_settings.tmp"
+      mv "$_settings.tmp" "$_settings"
+    fi
   '';
 
   # Verbatim port of shellBlock() from revive.mjs, markers included (the

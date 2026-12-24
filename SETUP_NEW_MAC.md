@@ -221,6 +221,10 @@ Lancer ensuite Herdr une première fois, puis dans **Réglages Système → Conf
   Herdr. Les sessions Claude Code tournent sous cette app : sans ça, `screencapture` échoue avec
   `could not create image from display`. À réaccorder si l'autorisation saute après une mise à jour.
 
+Relancer ensuite un build (`nixrb`) : Herdr crée `keys.json` et `settings.json` dans `~/.config/herdr-app/`
+à son premier lancement, donc le premier build n'a pas pu y ajouter le raccourci `cmd-shift-r` (fenêtre
+Revive) ni `option_as_alt: "off"` (accents avec Option, ex. option-e puis e).
+
 ### Dépannage du build
 
 **Rien à faire ici si le build s'est terminé et que la vérification ci-dessus est bonne.** Sinon,
