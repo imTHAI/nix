@@ -2,6 +2,9 @@
 
 Temps estimé : 30-45 min (hors téléchargements)
 
+**Lire les encadrés :** « Seulement si… » se saute tant que l'erreur citée n'apparaît pas, « Pourquoi… »
+est une explication, rien à faire. « Ne jamais… » est à respecter dans tous les cas.
+
 ---
 
 ## Chronologie : remplacer kamino par un nouveau Mac
@@ -117,12 +120,12 @@ ssh -T git@github.com
 # → "Hi <user>! You've successfully authenticated..."
 ```
 
-> **Gotcha `Host key verification failed` malgré une bonne clé GitHub** : `known_hosts` doit
-> avoir une entrée pour l'hostname réellement utilisé (`ssh.github.com`), pas seulement pour
-> `github.com`. C'est le rôle du `ssh-keyscan` ci-dessus.
+> **Seulement si la réponse est `Host key verification failed`** : relancer la ligne `ssh-keyscan`
+> ci-dessus. `known_hosts` doit contenir `ssh.github.com`, le serveur réellement contacté, et pas
+> seulement `github.com`.
 
-> **Machine supplémentaire (pas un remplacement)** : générer une identité propre au lieu de
-> restaurer celle de kamino, puis ajouter la clé publique sur **github.com → Settings → SSH Keys** :
+> **À sauter si ce Mac remplace kamino.** Pour un Mac *en plus* de kamino, ne pas restaurer sa clé SSH
+> mais en générer une, puis ajouter la clé publique sur **github.com → Settings → SSH Keys** :
 > ```bash
 > ssh-keygen -t ed25519 -C "pbear@<nom-machine>"
 > ```
@@ -147,7 +150,8 @@ mkdir -p ~/.config
 git clone git@github.com:imTHAI/nix.git ~/.config/nix
 ```
 
-> En dépannage, le clone HTTPS marche sans clé (mais pas le build, à cause de `nix-private`) :
+> **Seulement si ce clone échoue** : le clone HTTPS marche sans clé, mais pas le build, qui a besoin de
+> `nix-private`. Il faudra donc réparer la clé SSH avant l'étape 5.
 > ```bash
 > git clone https://github.com/imTHAI/nix.git ~/.config/nix
 > ```
@@ -163,37 +167,20 @@ SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt nix shell nixpkgs#sops -c \
 
 ## 5. Premier build
 
-> **Gotcha Full Disk Access** : à faire *avant* le premier build. macOS bloque plusieurs
-> opérations sinon (`mkdir: Operation not permitted` sur `~/Library/Application Support/*`,
-> échec de suppression de casks Homebrew) — le process "responsable" (celui qui tient le
-> terminal, ex. Herdr, Terminal, iTerm) n'a pas accès complet au disque. Si tu passes par Herdr,
-> ces erreurs cassent silencieusement une partie de l'activation home-manager (voir gotcha
-> sops-nix ci-dessous) sans que `darwin-rebuild switch` s'arrête forcément avec un code de
-> sortie évident. Fix :
-> **Réglages Système → Confidentialité et sécurité → Accès complet au disque** → ajouter et
-> activer l'appli qui tient ton terminal (ex. `Herdr.app` dans `/Applications/`).
-> Redémarrer l'appli après.
+### Avant : accès complet au disque pour Terminal
 
-> **Gotcha Enregistrement de l'écran (Herdr)** : les sessions Claude Code tournent sous
-> `Herdr Core.app`, pas sous `Herdr.app`. Pour que `screencapture` marche depuis Claude
-> (sinon `could not create image from display`), ajouter dans **Réglages Système →
-> Confidentialité et sécurité → Enregistrement de l'écran et audio système** l'app
-> `~/.local/share/herdr-core/active/Herdr Core.app` (Cmd+Shift+G pour coller le chemin),
-> puis relancer Herdr. Ce chemin n'existe qu'après le premier lancement de Herdr.app.
-> L'autorisation est liée à la version déployée : la réaccorder si elle saute après une
-> mise à jour de Herdr.
+Herdr n'est pas encore là, c'est ce build qui l'installe : utiliser l'app **Terminal** de macOS.
 
-> **Gotcha SSH** : `sudo darwin-rebuild` s'exécute en `root`, dont le `$HOME` retombe sur
-> `/var/root` (pas `/Users/pbear`, qui ne lui appartient pas). Si la flake fetch un repo privé
-> en SSH (ex. `nix-private`), root n'a pas accès à tes clés → `git@github.com: Permission
-> denied (publickey)`. Le `nix flake archive` ci-dessous l'évite en récupérant les inputs avec
-> ton compte. Si l'erreur apparaît quand même :
-> ```bash
-> sudo mkdir -p /var/root/.ssh
-> sudo ln -s /Users/pbear/.ssh/id_ed25519 /var/root/.ssh/id_ed25519
-> sudo ln -s /Users/pbear/.ssh/known_hosts /var/root/.ssh/known_hosts
-> ```
-> (Sans risque : root a de toute façon accès total à `/Users/pbear` via sudo.)
+1. **Réglages Système → Confidentialité et sécurité → Accès complet au disque** : activer
+   **Terminal** (bouton « + » s'il n'est pas dans la liste, il est dans Applications → Utilitaires).
+2. macOS 27 demande de choisir entre « Choisir des dossiers » et « Contourner les protections
+   système » : prendre **« Contourner les protections système »**, c'est l'accès complet au disque.
+3. Quitter Terminal (Cmd+Q) et le rouvrir.
+
+Sans cet accès, le build échoue en partie, parfois sans le dire (`mkdir: Operation not permitted`
+sur `~/Library/Application Support/*`, casks Homebrew impossibles à supprimer).
+
+### Lancer le build
 
 ```bash
 # Récupère les inputs (dont nix-private) avec la clé SSH de l'utilisateur, pas celle de root
@@ -206,58 +193,6 @@ sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake ~/.config/nix#ka
 sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake ~/.config/nix#<nom>
 ```
 
-> **Gotcha `/etc/nix/nix.custom.conf`** : le Determinate Systems installer (étape 3) crée ce
-> fichier, et nix-darwin refuse d'écraser un fichier `/etc/nix/*` qu'il ne gère pas encore →
-> `error: Unexpected files in /etc, aborting activation`. Fix (vérifier le contenu avant si tu
-> veux être sûr de rien perdre, mais c'est un fichier généré par l'installer, rien de custom) :
-> ```bash
-> sudo mv /etc/nix/nix.custom.conf /etc/nix/nix.custom.conf.before-nix-darwin
-> ```
-> Puis relancer la commande `darwin-rebuild switch` ci-dessus.
-
-> **Gotcha sops-nix / activation qui s'arrête en silence** : le module home-manager de
-> sops-nix fait `launchctl bootout ... && true` puis `launchctl bootstrap ...` sans aucune
-> tolérance d'erreur. `bootstrap` échoue très souvent juste après un `bootout` (race connue de
-> `launchd`, macOS n'a pas eu le temps de désenregistrer le job) → `Bootstrap failed: 5:
-> Input/output error`. Comme le script d'activation tourne avec `set -e`, **toute l'activation
-> home-manager s'arrête net à cette étape** — et donc tout ce qui vient après dans l'ordre du
-> script (`claudeSettings`, `installClaudeCode`, et surtout `linkGeneration` qui
-> pose réellement `.zshrc`/`.gitconfig`/starship/direnv) n'est jamais exécuté. Résultat :
-> `darwin-rebuild switch` peut planter à cette étape en laissant croire que seul un cask
-> Homebrew a un souci, alors qu'en fait **rien du user-space n'a été appliqué**. Diagnostic :
-> vérifier `ls ~/.local/state/nix/profiles/home-manager` (vide = l'activation n'a jamais été
-> "commitée") et `ls ~/.zshrc`. Fix ponctuel (en attendant un vrai correctif upstream ou un
-> override dans la flake) :
-> ```bash
-> # Repérer le script d'activation home-manager fraîchement construit
-> find /nix/store -maxdepth 1 -iname '*home-manager-generation' | tail -1
->
-> # En faire une copie modifiable, et rendre les lignes launchctl tolérantes à l'échec
-> # (bootout ... || true  +  sleep 1  +  bootstrap ... || true), idem pour tout autre
-> # `_iNote "Activating %s" "X"` qui planterait avec `set -e`.
->
-> # Puis relancer l'activation directement, sans passer par sudo (pas besoin de root ici) :
-> HOME_MANAGER_BACKUP_EXT=before-hm /chemin/vers/la/copie/patchée/activate
-> ```
-> Une fois l'activation user-space terminée, relancer un `sudo darwin-rebuild switch` propre
-> (sans patch) pour confirmer que tout tient — il devrait maintenant passer plus loin puisque
-> le LaunchAgent sops-nix est déjà bootstrappé.
-
-> **Gotcha `npm install -g @anthropic-ai/claude-code` en EACCES** : la flake installe déjà
-> `claude` via npm pendant l'activation (étape `installClaudeCode` dans le home-manager
-> generation), avec `NPM_CONFIG_PREFIX="$HOME/.npm-global"` pour éviter d'écrire dans le store
-> Nix (read-only). Si tu lances cette commande toi-même à la main *sans* ce réglage — par
-> exemple pour dépanner pendant que l'activation est cassée par un des gotchas ci-dessus — npm
-> retombe sur le préfixe par défaut du binaire `node` fourni par Nix, qui pointe dans
-> `/nix/store/...` → `EACCES: permission denied, mkdir '/nix/store/.../lib'`. Ce n'est *pas* un
-> problème de brew vs npm, juste un préfixe npm mal configuré. Si besoin de dépanner à la main :
-> ```bash
-> export NPM_CONFIG_PREFIX="$HOME/.npm-global"
-> export PATH="$HOME/.npm-global/bin:$PATH"
-> npm install -g @anthropic-ai/claude-code
-> ```
-> Mieux : régler d'abord les gotchas qui bloquent l'activation (Full Disk Access, sops-nix) et laisser la flake s'en charger normalement.
-
 > La première fois prend plus longtemps — tout est téléchargé depuis cache.nixos.org.
 
 Le rebuild remet automatiquement en place :
@@ -268,6 +203,81 @@ Le rebuild remet automatiquement en place :
   `CLAUDE.md`, `RTK.md`, `rules/`, plus `~/.claude.json` patché (`hasTrustDialogAccepted: true` pour `$HOME`)
 - `~/.local/bin/claude-bypass` (cible de l'alias `claude`) qui ajoute `--dangerously-skip-permissions`
 - sops : décryptage automatique au boot via LaunchAgent (logs dans `~/Library/Logs/SopsNix/`)
+
+### Après : vérifier
+
+```bash
+ls ~/.local/state/nix/profiles/home-manager ~/.zshrc
+```
+
+Si les deux existent, tout est en place. Sinon, voir « activation qui s'arrête en silence » plus bas.
+
+Lancer ensuite Herdr une première fois, puis dans **Réglages Système → Confidentialité et sécurité** :
+
+- **Accès complet au disque** : ajouter `/Applications/Herdr.app` (et retirer Terminal si voulu).
+- **Enregistrement de l'écran et audio système** : ajouter
+  `~/.local/share/herdr-core/active/Herdr Core.app` (Cmd+Shift+G pour coller le chemin), puis relancer
+  Herdr. Les sessions Claude Code tournent sous cette app : sans ça, `screencapture` échoue avec
+  `could not create image from display`. À réaccorder si l'autorisation saute après une mise à jour.
+
+### Dépannage du build
+
+**Rien à faire ici si le build s'est terminé et que la vérification ci-dessus est bonne.** Sinon,
+chercher le message affiché :
+
+#### `Unexpected files in /etc, aborting activation`
+
+Fréquent au premier build. L'installeur de Nix (étape 3) a créé `/etc/nix/nix.custom.conf`, et
+nix-darwin refuse d'écraser un fichier qu'il ne gère pas. Le renommer, puis relancer le build :
+
+```bash
+sudo mv /etc/nix/nix.custom.conf /etc/nix/nix.custom.conf.before-nix-darwin
+```
+
+#### `git@github.com: Permission denied (publickey)` pendant `darwin-rebuild`
+
+Vérifier d'abord que `nix flake archive ~/.config/nix` a bien été lancé avant, sans `sudo`. Si l'erreur
+reste, c'est que `root` (utilisé par `sudo`) n'a pas la clé SSH : la lui donner, puis relancer le build.
+
+```bash
+sudo mkdir -p /var/root/.ssh
+sudo ln -s /Users/pbear/.ssh/id_ed25519 /var/root/.ssh/id_ed25519
+sudo ln -s /Users/pbear/.ssh/known_hosts /var/root/.ssh/known_hosts
+```
+
+Sans risque : `root` peut déjà tout lire dans `/Users/pbear`.
+
+#### `Bootstrap failed: 5: Input/output error`, ou `~/.zshrc` absent après le build
+
+La partie utilisateur (zsh, git, Claude Code…) n'a pas été installée, même si le message semble ne
+concerner qu'un cask Homebrew.
+
+1. Relancer la commande `darwin-rebuild`, puis refaire la vérification ci-dessus.
+2. Si ça échoue encore de la même façon, lancer l'activation à la main, sans `sudo` :
+   ```bash
+   # Trouver le script d'activation qui vient d'être construit
+   find /nix/store -maxdepth 1 -iname '*home-manager-generation' | tail -1
+   ```
+   Copier son fichier `activate` ailleurs, y ajouter `|| true` à la fin des lignes `launchctl bootout`
+   et `launchctl bootstrap`, avec un `sleep 1` entre les deux, puis :
+   ```bash
+   HOME_MANAGER_BACKUP_EXT=before-hm /chemin/vers/la/copie/activate
+   ```
+3. Relancer un `darwin-rebuild` normal pour confirmer que tout passe.
+
+Cause : sops-nix arrête puis relance son service sans attendre. Si macOS n'a pas fini de l'arrêter, la
+relance échoue et toute l'activation s'interrompt.
+
+#### `EACCES: permission denied, mkdir '/nix/store/.../lib'` avec `npm install -g`
+
+N'arrive que si Claude Code est installé à la main : normalement le build s'en charge. Régler d'abord
+l'erreur qui bloque le build. Pour l'installer quand même à la main :
+
+```bash
+export NPM_CONFIG_PREFIX="$HOME/.npm-global"
+export PATH="$HOME/.npm-global/bin:$PATH"
+npm install -g @anthropic-ai/claude-code
+```
 
 ---
 
@@ -288,11 +298,8 @@ git push
 # Generate New Token
 ```
 
-> **Gotcha session non-interactive (agent, script, outil sans TTY)** : sans ce helper, git
-> tente de demander interactivement et échoue immédiatement avec `could not read Username` —
-> aucun moyen de saisir le mot de passe à la main puisqu'il n'y a pas de terminal attaché.
-> Une fois le token mis en Keychain via le push manuel ci-dessus, ces sessions marchent aussi
-> silencieusement, sans re-prompt.
+> **Seulement si un script ou un agent affiche `could not read Username`** : il ne peut pas saisir le
+> token lui-même. Faire une fois le `git push` ci-dessus à la main, le Trousseau le retient ensuite.
 
 ---
 
@@ -469,12 +476,8 @@ authentification via navigateur. Le token est stocké dans le Keychain macOS (pa
 `~/.config/gh/`, qui est un symlink Nix vers le store, donc en lecture seule et non adapté
 à un token qui doit persister).
 
-> **Gotcha vécu le 19/09/26** : après un clean install, `gh` semblait "manquant" dans un
-> shell interactif alors que les credentials Keychain étaient intacts et que `gh` marchait
-> très bien depuis les tool calls de Claude Code. Cause : le shell interactif avait été
-> ouvert avant la fin du chargement des profils home-manager, donc son `$PATH` était figé
-> avant que `gh` (et le reste du profil Nix) n'y soit ajouté — pas une perte d'auth. Fix :
-> `exec zsh` (ou nouvel onglet terminal) après le premier build pour recharger le `$PATH`.
+> **Seulement si `gh` est introuvable juste après le premier build** : le terminal a été ouvert avant la
+> fin de l'installation. Lancer `exec zsh` ou ouvrir un nouvel onglet, il n'y a pas à se reconnecter.
 
 > **Pourquoi pas dans sops** : même logique que Supabase/Cloudflare — token à portée compte
 > entier. Refaire ce login à chaque reinstall est le compromis assumé.
