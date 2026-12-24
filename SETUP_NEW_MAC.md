@@ -299,15 +299,12 @@ git push
 ## 7. Restaurer `~/Applications/bin`
 
 Scripts perso non trackés dans ce repo (ex: `torrent_watcher.py`, `mount_smb.py`,
-`csv2ynab.py`...), sauvegardés sur coruscant par l'alias `sync_bin` :
+`ynab_conversion.py`...), sauvegardés sur coruscant par l'alias `sync_bin` :
 
 ```bash
 mkdir -p ~/Applications/bin
 rsync -avh coruscant:/mnt/user/backups/bin/ ~/Applications/bin/
 ```
-
-> Ne pas utiliser la copie iCloud (`Backups/bin`) : elle n'est plus alimentée et il y manque
-> notamment `torrent_watcher.py`.
 
 Le LaunchAgent `torrentwatcher` est géré par Nix (`home/kamino/torrent-watcher.nix`) et se
 recrée tout seul au rebuild — il pointe vers `~/Applications/bin/torrent_watcher.py`, donc
