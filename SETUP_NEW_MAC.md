@@ -50,10 +50,13 @@ Entre B et la fin de C, OpenBot n'a plus accès à DEVONthink et `torrentwatcher
    puis lancer **depuis le nouveau** (mot de passe du compte de l'ancien) :
    ```bash
    # bsdtar on both ends: it keeps the extended attributes, where Finder tags live.
-   ssh pbear@bespin.local '/usr/bin/tar -C ~ -cf - Databases Projects .appstoreconnect .config/openrouter-key .config/govee' \
+   ssh pbear@bespin.local '/usr/bin/tar -C ~ -cf - Databases Projects .claude/projects .appstoreconnect .config/openrouter-key .config/govee' \
      | /usr/bin/tar -C ~ -xpf -
    ```
    `~/Projects` part en entier : ça couvre les projets sans git et le travail non poussé.
+   `~/.claude/projects` contient les discussions Claude Code : sans lui, elles sont perdues à
+   l'effacement de l'ancien. Les reprendre avec `claude --resume` depuis le dossier du projet.
+   Les onglets Herdr, eux, ne sont pas copiés : ils restent dans le Herdr Core de l'ancien Mac.
 5. Éjecter le disque externe de l'ancien (`TB_500Go` et Time Machine sont sur le même) et le
    brancher sur le nouveau, puis étape **8**.
 6. Étapes **11** et **15** : DEVONthink, ses réglages MCP, le nouveau token dans OpenBot, la clé
