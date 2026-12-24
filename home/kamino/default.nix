@@ -21,6 +21,7 @@
     ./hoth-rdp.nix
     ./homeassistant.nix
     ./unifi.nix
+    ./vuescan.nix
     ./macos-settings.nix
   ];
 

@@ -527,10 +527,33 @@ Rien de tout ça n'est dans le repo ni recréé par un login :
 
 - **App Store Connect** : copier `~/.appstoreconnect` en entier. Apple ne laisse télécharger une
   clé `.p8` qu'une seule fois, une clé perdue doit être révoquée et recréée.
-- **Certificats de signature Apple** : dans Trousseaux d'accès, exporter les identités *Apple
-  Development* et *Apple Distribution* (avec leur clé privée) en `.p12`, puis importer sur le
-  nouveau Mac. Vérifier avec `security find-identity -v -p codesigning`.
+- **Certificats de signature Apple** : dans Trousseaux d'accès, sélectionner ensemble *Apple
+  Development*, *Apple Distribution* **et leurs deux clés privées** (sinon `.p12` est grisé), puis
+  les exporter en `.p12`. Sur le nouveau Mac, importer en ligne de commande (le double-clic peut échouer
+  avec `OSStatus -26276`), avec le certificat intermédiaire d'Apple, absent tant que Xcode n'est pas là :
+  ```bash
+  K=~/Library/Keychains/login.keychain-db
+  security import ~/Downloads/Certificats.p12 -k $K -T /usr/bin/codesign
+  curl -fsSo /tmp/wwdr-g3.cer https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer
+  security import /tmp/wwdr-g3.cer -k $K
+  security find-identity -v -p codesigning   # doit lister 2 identités valides
+  ```
+  Supprimer ensuite le `.p12` des deux Macs : il contient les clés de signature.
 - **Clés API en fichier** : `~/.config/openrouter-key`, `~/.config/govee/`.
+- **Bureau, Documents, Téléchargements et Alfred** (sans son historique du presse-papiers, qui pèse
+  plusieurs Go), Alfred étant quitté des deux côtés :
+  ```bash
+  ssh pbear@bespin.local "/usr/bin/tar -C ~ -cf - --exclude 'clipboard.alfdb*' Desktop Documents Downloads 'Library/Application Support/Alfred'" \
+    | /usr/bin/tar -C ~ -xkpf -
+  ```
+- **Certificat Home Assistant de l'iPhone** (mTLS Cloudflare) : dans Bitwarden, rien à copier.
+- **Licence VueScan** : remise par Nix (`home/kamino/vuescan.nix`), il suffit d'installer l'app.
+- **Inventaire, avant d'effacer l'ancien** : cette liste peut être incomplète. Comparer les deux Macs
+  (dossier personnel, `~/.config`, `~/Library/Application Support`, `/Applications`) :
+  ```bash
+  L='cd ~; ls -A . .config Library/LaunchAgents Library/"Application Support" /Applications'
+  diff <(ssh pbear@bespin.local "$L") <(zsh -c "$L") | grep '^<'
+  ```
 - **Little Snitch** : activer **Réglages → Security → Allow access via Terminal**, sinon le remap
   des règles à chaque rebuild est ignoré (voir `hosts/kamino/littlesnitch.nix`).
 - **Projets** : copiés en entier en C.4. Pour repérer ceux qui n'existent nulle part ailleurs (sans

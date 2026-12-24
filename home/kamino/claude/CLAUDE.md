@@ -48,7 +48,7 @@ Une demande de handover vaut ordre de clôture, sans redemander :
 - Commiter et pousser tout ce qui est acté, y compris le document de handover lui-même.
   Le non-acté (WIP, expérimentations) est listé dans le handover, pas commité.
 - Synchroniser le checkout principal (ex. `~/Projects/<projet>`, `git pull --ff-only`) :
-  les nouveaux worktrees Zeron partent de la branche principale **locale**. Si elle est en
+  les nouveaux worktrees partent de la branche principale **locale**. Si elle est en
   retard, le thread suivant démarre sans le travail ni le handover.
 - Vérifier : `git status` propre, rien d'avance sur `origin`, main local == `origin/main`.
 - À l'ouverture d'un thread qui reprend un handover : `git fetch` et comparer la branche
