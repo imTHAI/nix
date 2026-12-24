@@ -8,7 +8,7 @@
   ];
 
   nixpkgs.hostPlatform = "aarch64-darwin";
-  # 10.0.2.5, VLAN Servers (DHCP reservation on the UDM-SE).
+  # VLAN Servers, DHCP reservation on the UDM-SE (address in nix-private).
   networking.hostName = "bespin";
   # Bonjour/Finder name. Set explicitly because macOS gives every Mac mini of
   # the same Apple ID the same default, which would clash with kamino's.

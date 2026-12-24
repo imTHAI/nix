@@ -439,7 +439,7 @@ dépendent. L'ordre évite d'avoir deux `kamino` sur le réseau.
    base, puis une dernière sauvegarde Time Machine.
 2. Renommer l'ancien (nouvel hôte dans la flake, voir ci-dessous) et rebuild. Il ne doit plus
    faire tourner les agents de kamino.
-3. Sur l'UDM, passer la réservation DHCP `192.168.12.3` de la MAC de l'ancien à celle du nouveau.
+3. Sur l'UDM, passer la réservation DHCP de kamino de la MAC de l'ancien à celle du nouveau.
    Cette IP est en dur dans `home/kamino/devonthink.nix` et dans la règle « Allow unraid OpenBot
    to DT ».
 4. Dérouler ce guide sur le nouveau, en restaurant les clés existantes (étape 2).
@@ -450,23 +450,38 @@ dépendent. L'ordre évite d'avoir deux `kamino` sur le réseau.
 
 ## Mettre bespin en baie
 
-`bespin` (ex-kamino, Mac mini M1) héberge DEVONthink et son serveur web, sans écran ni clavier.
-Ces réglages ne passent pas par Nix et se font **avec un écran branché**, avant la mise en baie :
+`bespin` (ex-kamino, Mac mini M1, reformaté) héberge DEVONthink, son serveur MCP et son serveur web,
+sans écran ni clavier. DEVONthink n'accepte que les clients de son propre sous-réseau, d'où sa place
+dans le VLAN Servers (adresses dans `hosts.nix` du repo privé `nix-private`) :
 
-1. Copier d'abord sur le nouveau kamino tout ce qui n'existe que sur ce Mac (étapes 11 et 17).
-2. Sur l'UDM, réserver `10.0.2.5` pour la MAC Ethernet de bespin, et passer son port de switch sur
+```
+OpenBot (coruscant) ────────────────> bespin:8420
+kamino ─> HTTPS ─> Caddy (coruscant) ─> bespin:8420
+```
+
+À faire **avec un écran branché**, avant la mise en baie :
+
+1. Vérifier que le nouveau kamino fonctionne et qu'il a tout récupéré (étapes 11 et 17) : l'ancien
+   Mac va être effacé. D'ici la fin de cette procédure, les bases tournent sur le nouveau kamino.
+2. Sur l'UDM, réserver l'IP de bespin pour la MAC Ethernet de bespin, et passer son port de switch sur
    le VLAN Servers.
-3. Activer la config : `sudo darwin-rebuild switch --flake ~/.config/nix#bespin`.
-4. **FileVault : désactiver** (Réglages Système → Confidentialité et sécurité), puis activer
-   **l'ouverture de session automatique** (Utilisateurs et groupes). DEVONthink est une app
-   graphique : sans session ouverte, pas de serveur web après une coupure de courant.
+3. Effacer le Mac, recréer l'utilisateur `pbear`, **sans FileVault**, puis dérouler les étapes 1 à 5
+   avec `#bespin` et une clé SSH propre à la machine.
+4. Activer **l'ouverture de session automatique** (Utilisateurs et groupes) : DEVONthink est une app
+   graphique, sans session ouverte rien ne repart après une coupure de courant.
 5. **Partage d'écran : activer** (Général → Partage), seul moyen de voir l'interface ensuite.
-6. Désinstaller Little Snitch : ses alertes attendraient une réponse sur un écran absent.
-7. DEVONthink : l'ajouter aux ouvertures de session, puis configurer le serveur web dans ses réglages.
-8. Le disque n'étant plus chiffré, supprimer ce qui ne sert qu'à kamino : `~/.config/sops/age/keys.txt`,
-   `~/.appstoreconnect`, les certificats de signature et les clés API en fichier.
-9. Débrancher l'écran, couper le courant et le remettre : SSH, partage d'écran et serveur web doivent
-   revenir seuls.
+6. DEVONthink : le quitter sur kamino, copier `~/Databases`, puis suivre l'étape 11 sur bespin.
+   Ajouter aux ouvertures de session DEVONthink, DEVONthink MCP et `Personnel.sparseimage` (mot de
+   passe enregistré dans le Trousseau, sinon la base ne s'ouvre pas seule). Activer le serveur web.
+7. Caddy : un site `dt` vers `bespin:8420` et un site `dt-web` vers le serveur web. Limiter les
+   deux aux IP des réseaux locaux, et ne jamais les publier dans le tunnel Cloudflare.
+8. Basculer les clients MCP : Claude Code sur le site `dt` de Caddy, OpenBot
+   directement sur le port 8420 de bespin, chacun avec le bearer token de bespin.
+9. Une fois les deux vérifiés : fermer les bases sur kamino (deux copies ouvertes divergeraient),
+   retirer le relais `devonthink-mcp-relay` et la règle UDM « Allow unraid OpenBot to DT », et
+   déplacer `devonthink-backup.nix` sur bespin (il lui faut sa clé age et son secret restic).
+10. Débrancher l'écran, couper le courant et le remettre : SSH, partage d'écran, MCP et serveur web
+    doivent revenir seuls.
 
 > **Si FileVault reste activé** : depuis macOS 26, le disque se déverrouille à distance en SSH avec le
 > mot de passe du compte (`man apple_ssh_and_filevault`). Il faut ensuite ouvrir la session par
