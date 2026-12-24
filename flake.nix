@@ -71,6 +71,26 @@
         ];
       };
 
+      # Former kamino hardware, headless. No sops module: no secret is encrypted
+      # for this host yet.
+      darwinConfigurations."bespin" = nix-darwin.lib.darwinSystem {
+        specialArgs = specialArgs;
+        modules = [
+          ./hosts/bespin
+          determinate.darwinModules.default
+          home-manager.darwinModules.home-manager
+          {
+            home-manager = {
+              useGlobalPkgs        = true;
+              useUserPackages      = true;
+              backupFileExtension  = "before-hm";
+              extraSpecialArgs     = specialArgs;
+              users.${vars.user.name} = import ./home/bespin;
+            };
+          }
+        ];
+      };
+
       nixosConfigurations."jakku" = nixpkgs.lib.nixosSystem {
         specialArgs = specialArgs;
         modules = [
