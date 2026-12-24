@@ -381,6 +381,13 @@ Téléchargements directs à refaire à la main :
    créer un bearer token et le recoller dans OpenBot sur coruscant.
 4. **Réglages → Files → Markdown** : pointer Style Sheet et JavaScript vers
    `~/.config/devonthink/markdown.css` et `markdown.js`.
+5. **Règles, métadonnées et script perso** : ils ne sont pas dans les bases. Quitter DEVONthink, puis
+   les reprendre de la copie iCloud :
+   ```bash
+   B=~/Library/"Mobile Documents"/com~apple~CloudDocs/Backups/Devonthink
+   cp "$B"/Reglages/*.plist ~/Library/"Application Support"/DEVONthink/
+   cp "$B"/Scripts/convert_pdf_to_img.scpt ~/Library/"Application Scripts"/com.devon-technologies.think/Menu/
+   ```
 
 > **Ne jamais choisir « From this Mac only »** : ce mode sert localhost sans authentification, et
 > le relais `devonthink-mcp-relay` exposerait alors les bases sans token.
