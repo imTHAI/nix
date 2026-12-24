@@ -4,6 +4,78 @@ Temps estimé : 30-45 min (hors téléchargements)
 
 ---
 
+## Chronologie : remplacer kamino par un nouveau Mac
+
+Le nouveau reprend le nom `kamino`, l'ancien devient `bespin`. Les étapes numérotées 1 à 17 sont
+détaillées plus bas ; cette liste donne l'ordre dans lequel les faire.
+
+### A. Sur l'ancien Mac, avant de commencer
+
+1. Vérifier que Bitwarden contient la clé SSH, sa passphrase, la clé age et la clé OpenRouter.
+2. `sync_bin`
+3. DEVONthink : vider la boîte globale dans les bases, puis menu Scripts → Backup database pour
+   chaque base.
+4. Exporter les certificats de signature en `.p12` (étape 17).
+5. Lancer une dernière sauvegarde Time Machine.
+
+### B. La bascule, une fois le nouveau Mac branché
+
+Entre B et la fin de C, OpenBot n'a plus accès à DEVONthink et `torrentwatcher` ne tourne plus.
+
+1. Nouveau Mac : créer le compte **`pbear`** (chemins en dur dans la config), **sans** l'Assistant
+   migration, puis installer les mises à jour de macOS.
+2. Ancien Mac : le renommer et arrêter les agents qui feraient doublon. **Ne pas le rebuilder en
+   `#bespin`** : ça retirerait ses apps Nix et ses secrets, alors qu'il sert encore de source.
+   ```bash
+   for k in ComputerName LocalHostName HostName; do sudo scutil --set $k bespin; done
+   for a in org.nix-community.home.{listcrush-backup,torrentwatcher,devonthink-mcp-relay,macos-rc-watch} org.nixos.ocrScans; do
+     launchctl disable gui/$(id -u)/$a; launchctl bootout gui/$(id -u)/$a
+   done
+   ```
+3. Ancien Mac : activer **Réglages → Général → Partage → Session à distance** (pour la copie en C).
+4. UDM : passer la réservation DHCP de kamino de la MAC de l'ancien à celle du nouveau
+   (`networksetup -getmacaddress en0`). Cette IP est en dur dans `home/kamino/devonthink.nix` et
+   dans la règle « Allow unraid OpenBot to DT ».
+5. Redémarrer l'ancien, puis le nouveau, pour que chacun prenne sa nouvelle IP.
+
+### C. Sur le nouveau Mac
+
+1. Étapes **1 à 4** : outils Xcode, clés SSH et age, Nix, clone de la config.
+2. Étape **5** : accès complet au disque pour le terminal, puis premier build. Rouvrir le terminal.
+3. Étape **7** : `~/Applications/bin`.
+4. Copier les données de l'ancien. Y quitter d'abord DEVONthink et éjecter `/Volumes/Personnel`,
+   puis lancer **depuis le nouveau** (mot de passe du compte de l'ancien) :
+   ```bash
+   # bsdtar on both ends: it keeps the extended attributes, where Finder tags live.
+   ssh pbear@bespin.local '/usr/bin/tar -C ~ -cf - Databases Projects .appstoreconnect .config/openrouter-key .config/govee' \
+     | /usr/bin/tar -C ~ -xpf -
+   ```
+   `~/Projects` part en entier : ça couvre les projets sans git et le travail non poussé.
+5. Éjecter le disque externe de l'ancien (`TB_500Go` et Time Machine sont sur le même) et le
+   brancher sur le nouveau, puis étape **8**.
+6. Étapes **11** et **15** : DEVONthink, ses réglages MCP, le nouveau token dans OpenBot, la clé
+   OpenRouter. Ne plus rouvrir les bases sur l'ancien, les deux copies divergeraient.
+7. Étapes **6, 12, 13, 14, 16** : logins git.leet.la, Claude Code, Supabase, Wrangler, gh.
+8. Étapes **10, 11, 17** : apps restantes, certificats `.p12`, Little Snitch. Étape **9** si besoin.
+9. Réactiver Time Machine.
+
+### D. Vérifier, avant d'effacer l'ancien
+
+```bash
+launchctl list | grep -E 'nix-community|org.nixos'   # 2e colonne à 0 partout
+ssh coruscant echo OK
+dt-restic snapshots
+security find-identity -v -p codesigning
+```
+
+Puis : OpenBot lit bien DEVONthink, et un dump listcrush apparaît le lendemain matin.
+
+### E. L'ancien devient bespin
+
+Section « Mettre bespin en baie », en bas de page. Elle commence par effacer le Mac.
+
+---
+
 ## 1. Pré-requis Apple
 
 ```bash
@@ -417,8 +489,8 @@ Rien de tout ça n'est dans le repo ni recréé par un login :
 - **Clés API en fichier** : `~/.config/openrouter-key`, `~/.config/govee/`.
 - **Little Snitch** : activer **Réglages → Security → Allow access via Terminal**, sinon le remap
   des règles à chaque rebuild est ignoré (voir `hosts/kamino/littlesnitch.nix`).
-- **Projets** : les repos poussés se reclonent. Repérer avant ceux qui n'ont pas de remote ou qui
-  ont du travail local :
+- **Projets** : copiés en entier en C.4. Pour repérer ceux qui n'existent nulle part ailleurs (sans
+  remote ou avec du travail local) :
   ```bash
   for d in ~/Projects/*/; do
     [ -e "$d/.git" ] || { echo "SANS GIT     $d"; continue; }
@@ -427,24 +499,6 @@ Rien de tout ça n'est dans le repo ni recréé par un login :
     [ -z "$(git -C "$d" log --branches --not --remotes --oneline)" ] || echo "NON POUSSÉ   $d"
   done
   ```
-
----
-
-## Remplacer kamino par un nouveau Mac
-
-Le nouveau garde le nom `kamino` : flake, alias, secrets, relais DEVONthink et règle UDM en
-dépendent. L'ordre évite d'avoir deux `kamino` sur le réseau.
-
-1. Sur l'ancien : `sync_bin`, sauvegarde DEVONthink (menu Scripts → Backup database) pour chaque
-   base, puis une dernière sauvegarde Time Machine.
-2. Renommer l'ancien (nouvel hôte dans la flake, voir ci-dessous) et rebuild. Il ne doit plus
-   faire tourner les agents de kamino.
-3. Sur l'UDM, passer la réservation DHCP de kamino de la MAC de l'ancien à celle du nouveau.
-   Cette IP est en dur dans `home/kamino/devonthink.nix` et dans la règle « Allow unraid OpenBot
-   to DT ».
-4. Dérouler ce guide sur le nouveau, en restaurant les clés existantes (étape 2).
-5. Rebrancher les disques externes (`TB_500Go`, Time Machine) sur le nouveau : `devcache` et les
-   bibliothèques Calibre et Photos en dépendent.
 
 ---
 

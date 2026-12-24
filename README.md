@@ -1,6 +1,6 @@
 # Nix Config
 
-Repo privé : `github.com/imTHAI/nix`  
+Repo **public** : `github.com/imTHAI/nix` (adresses et données privées dans `nix-private`)  
 Config locale : `~/.config/nix/`  
 Approche : **Nix Flakes + nix-darwin + NixOS + Home Manager**
 
@@ -10,9 +10,10 @@ Approche : **Nix Flakes + nix-darwin + NixOS + Home Manager**
 
 | Nom | Machine | OS | Statut |
 |---|---|---|---|
-| `kamino` | Mac Mini M1 | macOS | ✅ Opérationnel |
+| `kamino` | Mac mini M6 (remplace le M1) | macOS | ⏳ Migration en cours |
+| `bespin` | Mac mini M1 (ex-kamino), serveur DEVONthink sans écran | macOS | ⏳ À réinstaller |
 | `jakku` | VM NixOS sur Unraid | NixOS 25.11 | ✅ Opérationnel |
-| _(à définir)_ | Mac Mini M5 (futur) | macOS | ⏳ |
+| `hoth` | VM NixOS desktop sur Unraid | NixOS unstable | Configuré |
 
 ---
 
@@ -31,9 +32,14 @@ Approche : **Nix Flakes + nix-darwin + NixOS + Home Manager**
 │
 ├── hosts/
 │   ├── kamino/default.nix  # system config macOS — packages, casks, brews (rtk), colima
-│   └── jakku/
-│       ├── default.nix     # system config NixOS — réseau, docker, openssh
-│       └── hardware.nix    # généré par nixos-generate-config
+│   ├── bespin/default.nix  # Mac serveur minimal — SSH, veille désactivée, redémarrage auto
+│   ├── jakku/
+│   │   ├── default.nix     # system config NixOS — réseau, docker, openssh
+│   │   └── hardware.nix    # généré par nixos-generate-config
+│   └── hoth/
+│       ├── default.nix     # system config NixOS — desktop
+│       ├── hardware.nix
+│       └── theme.nix
 │
 ├── home/
 │   ├── common/             # partagé toutes machines
@@ -52,9 +58,13 @@ Approche : **Nix Flakes + nix-darwin + NixOS + Home Manager**
 │   │   ├── firefox.nix     # profil Firefox + extensions + settings
 │   │   ├── claude.nix      # settings.json (hooks rtk + nix), CLAUDE.md, RTK.md, sops inject, claude-bypass, patch hasTrustDialogAccepted
 │   │   └── claude/         # assets sourcés (CLAUDE.md, RTK.md, rules/)
-│   └── jakku/              # NixOS VM
+│   ├── bespin/default.nix  # Mac serveur : modules communs + alias nixrb
+│   ├── jakku/              # NixOS VM
+│   │   ├── default.nix
+│   │   └── packages.nix
+│   └── hoth/               # NixOS VM desktop
 │       ├── default.nix
-│       └── packages.nix
+│       └── plasma.nix
 │
 ├── secrets/
 │   ├── kamino/             # secrets chiffrés age pour kamino
