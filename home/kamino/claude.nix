@@ -254,7 +254,10 @@ in
 
   # Copied rather than symlinked so settings.json stays writable: Claude Code edits it
   # at runtime. Those edits are overwritten on the next activation.
+  # This step runs before linkGeneration, which is what creates ~/.claude: on a fresh
+  # Mac the directory is missing, install fails and the whole activation aborts.
   home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    mkdir -p "$HOME/.claude"
     install -m 0644 ${staticJsonFile} "$HOME/.claude/settings.json"
   '';
 

@@ -38,8 +38,14 @@ in
   # DEVONthink's Scripts menu lists compiled .scpt files from its Application
   # Scripts folder. A .scpt is binary and undiffable, so the plain-text source is
   # what lives in the repo and the compiled file is regenerated on each activation.
+  # osacompile needs the app's scripting dictionary: without DEVONthink (installed by
+  # hand after the first build of a fresh Mac) it fails and aborts the activation.
   home.activation.devonthinkBackupScript = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run mkdir -p "${scriptsDir}"
-    run /usr/bin/osacompile -o "${scriptsDir}/Backup database.scpt" ${./devonthink/backup-database.applescript}
+    if [ -d /Applications/DEVONthink.app ]; then
+      run mkdir -p "${scriptsDir}"
+      run /usr/bin/osacompile -o "${scriptsDir}/Backup database.scpt" ${./devonthink/backup-database.applescript}
+    else
+      echo "DEVONthink not installed, skipping its backup script (rebuild once it is)" >&2
+    fi
   '';
 }

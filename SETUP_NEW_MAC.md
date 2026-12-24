@@ -399,6 +399,9 @@ Téléchargements directs à refaire à la main :
 > **Ne jamais choisir « From this Mac only »** : ce mode sert localhost sans authentification, et
 > le relais `devonthink-mcp-relay` exposerait alors les bases sans token.
 
+Une fois DEVONthink installé, relancer un build (`nixrb`) : il ajoute « Backup database » au menu
+Scripts, étape sautée tant que l'app est absente.
+
 Restauration de secours, si l'ancien Mac n'est plus disponible :
 `dt-restic restore latest --tag RAG --target <dossier>` (idem `--tag Personnel`).
 
