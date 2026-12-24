@@ -1,4 +1,4 @@
-{ lib, vars, ... }: {
+{ config, lib, vars, ... }: {
   imports = [
     ../common/git.nix
     ../common/ssh.nix
@@ -59,10 +59,22 @@
   # sops-nix LaunchAgent declares StandardErrorPath/StandardOutPath under
   # ~/Library/Logs/SopsNix/. launchd refuses to bootstrap a service whose log
   # parent dir doesn't exist (Bootstrap failed: 5: Input/output error), so the
-  # dir must exist *before* the sops-nix activation step runs.
-  home.activation.createSopsNixLogDir = lib.hm.dag.entryBefore [ "sops-nix" ] ''
-    mkdir -p "$HOME/Library/Logs/SopsNix"
-  '';
+  # dir must exist *before* setupLaunchAgents loads the agent.
+  home.activation.createSopsNixLogDir =
+    lib.hm.dag.entryBetween [ "setupLaunchAgents" ] [ "writeBoundary" ] ''
+      mkdir -p "$HOME/Library/Logs/SopsNix"
+    '';
+
+  # Upstream restarts its LaunchAgent here (bootout + bootstrap), but the plist is
+  # only installed later, by setupLaunchAgents. On a fresh Mac bootstrap therefore
+  # fails with error 5, the activation aborts and the plist never gets installed,
+  # so rerunning can't recover. Decrypt in the foreground instead: no launchd race,
+  # and the steps ordered after sops-nix (smbCredentials, exaApiKey) find their
+  # secrets on the very first run. The agent itself still handles logins.
+  home.activation.sops-nix = lib.mkForce (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    PATH="${config.sops.environment.PATH}" ${config.launchd.agents.sops-nix.config.Program} \
+      || warnEcho "sops-nix: secrets not decrypted, check ~/.config/sops/age/keys.txt"
+  '');
 
   programs.ssh.settings."*".UseKeychain = "yes";
 

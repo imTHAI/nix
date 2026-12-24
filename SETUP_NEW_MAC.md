@@ -249,24 +249,21 @@ Sans risque : `root` peut déjà tout lire dans `/Users/pbear`.
 
 #### `Bootstrap failed: 5: Input/output error`, ou `~/.zshrc` absent après le build
 
-La partie utilisateur (zsh, git, Claude Code…) n'a pas été installée, même si le message semble ne
-concerner qu'un cask Homebrew.
+La partie utilisateur (zsh, git, Claude Code…) n'a pas été installée en entier. Récupérer la dernière
+version de la config, puis relancer le build :
 
-1. Relancer la commande `darwin-rebuild`, puis refaire la vérification ci-dessus.
-2. Si ça échoue encore de la même façon, lancer l'activation à la main, sans `sudo` :
-   ```bash
-   # Trouver le script d'activation qui vient d'être construit
-   find /nix/store -maxdepth 1 -iname '*home-manager-generation' | tail -1
-   ```
-   Copier son fichier `activate` ailleurs, y ajouter `|| true` à la fin des lignes `launchctl bootout`
-   et `launchctl bootstrap`, avec un `sleep 1` entre les deux, puis :
-   ```bash
-   HOME_MANAGER_BACKUP_EXT=before-hm /chemin/vers/la/copie/activate
-   ```
-3. Relancer un `darwin-rebuild` normal pour confirmer que tout passe.
+```bash
+git -C ~/.config/nix pull
+```
 
-Cause : sops-nix arrête puis relance son service sans attendre. Si macOS n'a pas fini de l'arrêter, la
-relance échoue et toute l'activation s'interrompt.
+La cause connue (sops-nix démarrait son service avant que son fichier soit installé) est corrigée dans
+`home/kamino/default.nix`. Si l'erreur revient, elle vient d'un autre service : lire le nom de l'étape
+`Activating …` affichée juste avant.
+
+#### `sops-nix: secrets not decrypted`
+
+Le build continue, mais sans les secrets (partages réseau, clés API). Vérifier la clé age avec la
+commande de l'étape 4, puis relancer le build.
 
 #### `EACCES: permission denied, mkdir '/nix/store/.../lib'` avec `npm install -g`
 
