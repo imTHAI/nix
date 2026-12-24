@@ -448,6 +448,32 @@ dépendent. L'ordre évite d'avoir deux `kamino` sur le réseau.
 
 ---
 
+## Mettre bespin en baie
+
+`bespin` (ex-kamino, Mac mini M1) héberge DEVONthink et son serveur web, sans écran ni clavier.
+Ces réglages ne passent pas par Nix et se font **avec un écran branché**, avant la mise en baie :
+
+1. Copier d'abord sur le nouveau kamino tout ce qui n'existe que sur ce Mac (étapes 11 et 17).
+2. Sur l'UDM, réserver `10.0.2.5` pour la MAC Ethernet de bespin, et passer son port de switch sur
+   le VLAN Servers.
+3. Activer la config : `sudo darwin-rebuild switch --flake ~/.config/nix#bespin`.
+4. **FileVault : désactiver** (Réglages Système → Confidentialité et sécurité), puis activer
+   **l'ouverture de session automatique** (Utilisateurs et groupes). DEVONthink est une app
+   graphique : sans session ouverte, pas de serveur web après une coupure de courant.
+5. **Partage d'écran : activer** (Général → Partage), seul moyen de voir l'interface ensuite.
+6. Désinstaller Little Snitch : ses alertes attendraient une réponse sur un écran absent.
+7. DEVONthink : l'ajouter aux ouvertures de session, puis configurer le serveur web dans ses réglages.
+8. Le disque n'étant plus chiffré, supprimer ce qui ne sert qu'à kamino : `~/.config/sops/age/keys.txt`,
+   `~/.appstoreconnect`, les certificats de signature et les clés API en fichier.
+9. Débrancher l'écran, couper le courant et le remettre : SSH, partage d'écran et serveur web doivent
+   revenir seuls.
+
+> **Si FileVault reste activé** : depuis macOS 26, le disque se déverrouille à distance en SSH avec le
+> mot de passe du compte (`man apple_ssh_and_filevault`). Il faut ensuite ouvrir la session par
+> partage d'écran, donc rien ne redémarre sans intervention.
+
+---
+
 ## Ajouter un nouveau Mac à la config
 
 Si c'est une nouvelle machine (pas kamino) :
