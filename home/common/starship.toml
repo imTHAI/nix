@@ -118,9 +118,9 @@ symbol = " "
 symbol = " "
 
 [hostname]
-# Only rendered inside SSH sessions: the config is shared by every host, so a
-# remote prompt is otherwise identical to the local one.
-ssh_only = true
+# The config is shared by every host, so prompts are otherwise identical.
+# Always shown, local sessions included; ssh_symbol only appears over SSH.
+ssh_only = false
 ssh_symbol = " "
 format = "[$ssh_symbol$hostname]($style) "
 style = "bold yellow"

@@ -24,6 +24,20 @@ let
   # Engine path as the hooks and rc block see it: the writable copy in the
   # app home, not the store path, so the dialog and the hooks run the same file.
   engine = "$HOME/.config/herdr-app/mods/revive/revive.mjs";
+
+  settingsDefaults = pkgs.writeText "herdr-settings-defaults.json" (builtins.toJSON {
+    layouts.main = {
+      pane_gaps = "8";
+      space_marks = "letter";
+      helpers = "folded";
+    };
+    font_weight = 500;
+    appearance = "dark";
+    telemetry = false;
+    # Default "auto" sends Option as Alt on US/ABC layouts, which kills dead
+    # keys (option-e e -> é). "off" keeps native Option input.
+    option_as_alt = "off";
+  });
 in
 {
   # Copied, not symlinked: Herdr hot-reloads mods from disk and the dialog's
@@ -52,14 +66,22 @@ in
       mv "$_keys.tmp" "$_keys"
     fi
 
-    # Default "auto" sends Option as Alt on US/ABC layouts, which kills dead
-    # keys (option-e e -> é). "off" keeps native Option input. Like keys.json,
-    # the file only exists after Herdr's first launch, and a value chosen in
-    # Settings > Keyboard wins.
+    # Like keys.json, settings.json only exists after Herdr's first launch.
+    # Defaults are merged underneath it: any value chosen in Settings wins.
     _settings="$HOME/.config/herdr-app/settings.json"
-    if [ -f "$_settings" ] && ${pkgs.jq}/bin/jq -e 'has("option_as_alt") | not' "$_settings" >/dev/null 2>&1; then
-      ${pkgs.jq}/bin/jq '.option_as_alt = "off"' "$_settings" > "$_settings.tmp"
+    if [ -f "$_settings" ] && ${pkgs.jq}/bin/jq -e '($d[0] * .) != .' --slurpfile d ${settingsDefaults} "$_settings" >/dev/null 2>&1; then
+      ${pkgs.jq}/bin/jq '$d[0] * .' --slurpfile d ${settingsDefaults} "$_settings" > "$_settings.tmp"
       mv "$_settings.tmp" "$_settings"
+    fi
+
+    # "grouped" lists agents by space instead of Needs you/Done/Working/Idle
+    # sections. The sort lives in shared.json, which a running Herdr owns and
+    # rewrites from memory, so it's only seeded while the app is closed.
+    _shared="$HOME/.config/herdr-app/shared.json"
+    if [ -f "$_shared" ] && ! /usr/bin/pgrep -f '/Herdr.app/Contents/MacOS/Herdr' >/dev/null \
+      && ${pkgs.jq}/bin/jq -e 'has("agents.sort") | not' "$_shared" >/dev/null 2>&1; then
+      ${pkgs.jq}/bin/jq '."agents.sort" = "grouped"' "$_shared" > "$_shared.tmp"
+      mv "$_shared.tmp" "$_shared"
     fi
   '';
 
