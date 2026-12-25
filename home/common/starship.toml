@@ -3,7 +3,7 @@ command_timeout = 1000
 "$schema" = 'https://starship.rs/config-schema.json'
 
 # Explicit single-line format — $all implicitly includes $line_break so it can't be used here
-format = "$directory$git_branch$git_status$nix_shell$cmd_duration$character"
+format = "$hostname$directory$git_branch$git_status$nix_shell$cmd_duration$character"
 
 [aws]
 symbol = " "
@@ -118,7 +118,12 @@ symbol = " "
 symbol = " "
 
 [hostname]
+# Only rendered inside SSH sessions: the config is shared by every host, so a
+# remote prompt is otherwise identical to the local one.
+ssh_only = true
 ssh_symbol = " "
+format = "[$ssh_symbol$hostname]($style) "
+style = "bold yellow"
 
 [java]
 symbol = " "

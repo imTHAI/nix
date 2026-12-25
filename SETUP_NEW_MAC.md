@@ -586,11 +586,18 @@ kamino ─> HTTPS ─> Caddy (coruscant) ─> bespin:8420
    Mac va être effacé. D'ici la fin de cette procédure, les bases tournent sur le nouveau kamino.
 2. Sur l'UDM, réserver l'IP de bespin pour la MAC Ethernet de bespin, et passer son port de switch sur
    le VLAN Servers.
-3. Effacer le Mac, recréer l'utilisateur `pbear`, **sans FileVault**, puis dérouler les étapes 1 à 5
-   avec `#bespin` et une clé SSH propre à la machine.
+3. Effacer le Mac, recréer l'utilisateur `pbear`, **sans FileVault** ni compte iCloud, puis dérouler les
+   étapes 1 à 5 avec `#bespin`, sauf l'étape 2 : bespin n'utilise aucun secret, donc pas de clé age (et
+   pas de `smb_credentials` après le build), et sa clé SSH ne doit lire que `nix-private` :
+   ```bash
+   ssh-keygen -t ed25519 -C bespin -N "" -f ~/.ssh/id_ed25519   # sur bespin
+   gh repo deploy-key add <fichier .pub> -R imTHAI/nix-private -t bespin   # depuis kamino
+   ```
+   Cloner la config en HTTPS (`https://github.com/imTHAI/nix.git`). Pour faire le build en SSH, activer
+   avant Partage → Session à distance → ⓘ → accès complet au disque pour les utilisateurs distants.
 4. Activer **l'ouverture de session automatique** (Utilisateurs et groupes) : DEVONthink est une app
    graphique, sans session ouverte rien ne repart après une coupure de courant.
-5. **Partage d'écran : activer** (Général → Partage), seul moyen de voir l'interface ensuite.
+5. **Partage d'écran : activer** (Général → Partage, et pas « Gestion à distance »), seul moyen de voir l'interface ensuite.
 6. DEVONthink : le quitter sur kamino, copier `~/Databases`, puis suivre l'étape 11 sur bespin.
    Ajouter aux ouvertures de session DEVONthink, DEVONthink MCP et `Personnel.sparseimage` (mot de
    passe enregistré dans le Trousseau, sinon la base ne s'ouvre pas seule). Activer le serveur web.
