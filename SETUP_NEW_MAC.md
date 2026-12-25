@@ -571,13 +571,16 @@ Rien de tout ça n'est dans le repo ni recréé par un login :
 
 ## Mettre bespin en baie
 
-`bespin` (ex-kamino, Mac mini M1, reformaté) héberge DEVONthink, son serveur MCP et son serveur web,
-sans écran ni clavier. DEVONthink n'accepte que les clients de son propre sous-réseau, d'où sa place
-dans le VLAN Servers (adresses dans `hosts.nix` du repo privé `nix-private`) :
+`bespin` (ex-kamino, Mac mini M1, reformaté) fait tourner DEVONthink en permanence, sans écran ni
+clavier : serveur MCP pour OpenBot, serveur web et serveur de synchro. `kamino` garde sa propre copie
+des bases, synchronisée avec celle de bespin, et Claude Code continue d'utiliser le DEVONthink local.
+Le serveur MCP n'accepte que les clients de son propre sous-réseau, d'où la place de bespin dans le
+VLAN Servers (adresses dans `hosts.nix` du repo privé `nix-private`) :
 
 ```
-OpenBot (coruscant) ────────────────> bespin:8420
-kamino ─> HTTPS ─> Caddy (coruscant) ─> bespin:8420
+OpenBot (coruscant) ──────────────────> bespin:8420   MCP
+DEVONthink (kamino) <── synchro ──────> bespin:8422   Bonjour, bespin est le serveur
+navigateur ─> HTTPS ─> Caddy (coruscant) ─> bespin    serveur web
 ```
 
 À faire **avec un écran branché**, avant la mise en baie :
@@ -598,16 +601,30 @@ kamino ─> HTTPS ─> Caddy (coruscant) ─> bespin:8420
 4. Activer **l'ouverture de session automatique** (Utilisateurs et groupes) : DEVONthink est une app
    graphique, sans session ouverte rien ne repart après une coupure de courant.
 5. **Partage d'écran : activer** (Général → Partage, et pas « Gestion à distance »), seul moyen de voir l'interface ensuite.
-6. DEVONthink : le quitter sur kamino, copier `~/Databases`, puis suivre l'étape 11 sur bespin.
-   Ajouter aux ouvertures de session DEVONthink, DEVONthink MCP et `Personnel.sparseimage` (mot de
-   passe enregistré dans le Trousseau, sinon la base ne s'ouvre pas seule). Activer le serveur web.
-7. Caddy : un site `dt` vers `bespin:8420` et un site `dt-web` vers le serveur web. Limiter les
-   deux aux IP des réseaux locaux, et ne jamais les publier dans le tunnel Cloudflare.
-8. Basculer les clients MCP : Claude Code sur le site `dt` de Caddy, OpenBot
-   directement sur le port 8420 de bespin, chacun avec le bearer token de bespin.
-9. Une fois les deux vérifiés : fermer les bases sur kamino (deux copies ouvertes divergeraient),
-   retirer le relais `devonthink-mcp-relay` et la règle UDM « Allow unraid OpenBot to DT », et
-   déplacer `devonthink-backup.nix` sur bespin (il lui faut sa clé age et son secret restic).
+6. DEVONthink (installé par le cask de `hosts/bespin`) : seules les vraies copies d'une base se
+   synchronisent, donc copier les bases, ne jamais en recréer une du même nom.
+   - Quitter DEVONthink sur les deux Mac, éjecter `/Volumes/Personnel`, puis depuis kamino :
+     `/usr/bin/tar -C ~ -cf - Databases | ssh bespin '/usr/bin/tar -C ~ -xpf -'`
+   - Sur bespin, faire les points 2 à 4 de la section DEVONthink de l'étape 11, **pas le point 5** :
+     les règles intelligentes agiraient deux fois sur les mêmes documents, et les préférences
+     contiennent l'identifiant de synchro de kamino.
+   - Ajouter aux ouvertures de session DEVONthink, DEVONthink MCP et `Personnel.sparseimage` (mot de
+     passe enregistré dans le Trousseau, sinon la base ne s'ouvre pas seule). Activer le serveur web.
+7. Synchro : autoriser DEVONthink dans Confidentialité et sécurité → Réseau local, sur les deux Mac.
+   - bespin : Réglages → Sync → Bonjour Options → *Enable incoming connections*, port `8422`, mot de
+     passe (à garder dans Bitwarden). Ne pas activer cette option sur kamino : un seul serveur.
+   - kamino : Réglages → Sync, cocher bespin, saisir le mot de passe, puis cocher `RAG` et `Personnel`
+     dans la section **Local** (fusion). *Synchronize* sur *Automatic*, *Conflicts* sur
+     *Duplicate documents*.
+   - Vérifier dans les deux sens avec une note de test. DEVONthink ne prévoit Bonjour que sur un même
+     réseau local : ici, c'est le relais mDNS de l'UDM qui rend bespin visible. Si la synchro ne passe
+     pas, utiliser un *Local Sync Store* chiffré sur un partage SMB de coruscant.
+8. Basculer OpenBot sur le port 8420 de bespin, avec le bearer token de bespin. Claude Code ne change
+   pas. Serveur web : un site Caddy `dt-web`, limité aux IP des réseaux locaux et jamais publié dans le
+   tunnel Cloudflare.
+9. Une fois OpenBot vérifié : retirer le relais `devonthink-mcp-relay` et la règle UDM « Allow unraid
+   OpenBot to DT », et déplacer `devonthink-backup.nix` sur bespin (il lui faut sa clé age et son
+   secret restic). La synchro n'est pas une sauvegarde : une suppression se propage aux deux copies.
 10. Débrancher l'écran, couper le courant et le remettre : SSH, partage d'écran, MCP et serveur web
     doivent revenir seuls.
 

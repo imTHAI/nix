@@ -11,7 +11,7 @@ Approche : **Nix Flakes + nix-darwin + NixOS + Home Manager**
 | Nom | Machine | OS | Statut |
 |---|---|---|---|
 | `kamino` | Mac mini M6 (remplace le M1) | macOS | ⏳ Migration en cours |
-| `bespin` | Mac mini M1 (ex-kamino), serveur DEVONthink sans écran | macOS | ⏳ À réinstaller |
+| `bespin` | Mac mini M1 (ex-kamino), serveur DEVONthink sans écran, synchronisé avec `kamino` | macOS | ⏳ Installé, synchro DEVONthink à faire |
 | `jakku` | VM NixOS sur Unraid | NixOS 25.11 | ✅ Opérationnel |
 | `hoth` | VM NixOS desktop sur Unraid | NixOS unstable | Configuré |
 

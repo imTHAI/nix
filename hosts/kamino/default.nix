@@ -174,7 +174,12 @@
     "megasync"
     "calibre"
     "deepl"
-    "little-snitch"
+    # Pinned to the 6.x line: the license does not cover 7.x (paid upgrade).
+    # The unversioned cask moved to 7.0, and the weekly greedy upgrade would
+    # follow it. 6.5 is the first release compatible with macOS 27.
+    # The two casks conflict, and brew bundle installs before it cleans up:
+    # uninstall the other one by hand before switching.
+    "little-snitch@6"
     "visual-studio-code"
     # Retiré temporairement : le cask firefox utilise `command_wrapper`,
     # une stanza introduite dans brew 6.0.13. nix-homebrew pin brew-src

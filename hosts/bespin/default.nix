@@ -42,6 +42,10 @@
   # data. Remove this override once the old apps are confirmed disposable.
   homebrew.onActivation.cleanup = lib.mkForce "none";
 
+  # Sync server for kamino's copy of the databases, and the MCP endpoint OpenBot
+  # talks to. The cask self-updates, so brew only handles the first install.
+  homebrew.casks = [ "devonthink" ];
+
   # Same rationale as on kamino: Determinate's GC never drops old generations,
   # which stay GC roots, and this machine only has a 256 GB disk.
   launchd.daemons.nixGenerationsGc = {
