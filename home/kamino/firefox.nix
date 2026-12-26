@@ -20,6 +20,19 @@
     };
   };
 
+  # Firefox >= 67 binds each install to its own profile and records it in
+  # profiles.ini, which is a read-only store symlink here: the write fails and the
+  # profile manager opens at launch. Legacy mode sticks to the Default=1 profile
+  # and skips the write. Set through launchctl because apps started from the
+  # Finder, Dock or Alfred never see shell variables.
+  launchd.agents.firefox-legacy-profiles = {
+    enable = true;
+    config = {
+      ProgramArguments = [ "/bin/launchctl" "setenv" "MOZ_LEGACY_PROFILES" "1" ];
+      RunAtLoad = true;
+    };
+  };
+
   programs.firefox = {
     enable = true;
     # Firefox installé par homebrew cask — home-manager gère uniquement le profil

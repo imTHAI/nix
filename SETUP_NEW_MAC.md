@@ -473,6 +473,17 @@ Ouvre le navigateur, stocke le token dans le Keychain (`security find-generic-pa
 'Supabase CLI'`). Nécessaire pour le backup nocturne (`home/kamino/listcrush-backup.nix`, qui
 lit ce même token au moment de tourner) et pour toute commande `supabase` manuelle.
 
+Lancer ensuite le backup une première fois **devant l'écran**, sinon il échoue chaque nuit sans prévenir :
+
+```bash
+launchctl kickstart gui/$(id -u)/org.nix-community.home.listcrush-backup
+```
+
+- Trousseau : **Toujours autoriser** (et pas « Autoriser »).
+- Little Snitch : autoriser `supabase`, sans limite de durée. Si l'alerte reste sans réponse, le journal
+  (`~/Library/Logs/listcrush-backup.log`) n'affiche qu'un `i/o timeout` vers `api.supabase.com`.
+- Contrôle : trois fichiers `.sql.gz` du jour dans `~/homedir-pbear/backups/listcrush`.
+
 > **Pourquoi pas dans sops** : le token donne accès à tout le compte Supabase (tous les
 > projets, pas juste `listcrush`) — moins il a de copies, mieux c'est. Voir le commentaire dans
 > `listcrush-backup.nix`. Refaire ce login à chaque reinstall est le compromis assumé.

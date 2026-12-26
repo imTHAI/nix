@@ -6,10 +6,10 @@ command_timeout = 1000
 format = "$hostname$directory$git_branch$git_status$nix_shell$cmd_duration$character"
 
 [aws]
-symbol = " "
+symbol = " "
 
 [azure]
-symbol = " "
+symbol = " "
 
 [battery]
 full_symbol = "󰁹 "
@@ -19,40 +19,40 @@ unknown_symbol = "󰂑 "
 empty_symbol = "󰂎 "
 
 [buf]
-symbol = " "
+symbol = " "
 
 [bun]
-symbol = " "
+symbol = " "
 
 [c]
-symbol = " "
+symbol = " "
 
 [cpp]
-symbol = " "
+symbol = " "
 
 [cmake]
-symbol = " "
+symbol = " "
 
 [cobol]
-symbol = " "
+symbol = " "
 
 [conda]
-symbol = " "
+symbol = " "
 
 [container]
-symbol = " "
+symbol = " "
 
 [crystal]
-symbol = " "
+symbol = " "
 
 [dart]
-symbol = " "
+symbol = " "
 
 [deno]
-symbol = " "
+symbol = " "
 
 [direnv]
-symbol = " "
+symbol = " "
 
 [directory]
 read_only = " 󰌾"
@@ -61,87 +61,87 @@ home_symbol = "󰋜"
 truncation_length = 4
 
 [docker_context]
-symbol = " "
+symbol = " "
 
 [dotnet]
-symbol = " "
+symbol = " "
 
 [elixir]
-symbol = " "
+symbol = " "
 
 [elm]
-symbol = " "
+symbol = " "
 
 [erlang]
-symbol = " "
+symbol = " "
 
 [fennel]
-symbol = " "
+symbol = " "
 
 [fortran]
-symbol = " "
+symbol = " "
 
 [fossil_branch]
-symbol = " "
+symbol = " "
 
 [gcloud]
 symbol = "󱇶 "
 
 [gleam]
-symbol = " "
+symbol = " "
 
 [git_branch]
-symbol = " "
+symbol = " "
 
 [git_commit]
-tag_symbol = '  '
+tag_symbol = '  '
 
 [golang]
-symbol = " "
+symbol = " "
 
 [gradle]
-symbol = " "
+symbol = " "
 
 [guix_shell]
-symbol = " "
+symbol = " "
 
 [haskell]
-symbol = " "
+symbol = " "
 
 [haxe]
-symbol = " "
+symbol = " "
 
 [helm]
-symbol = " "
+symbol = " "
 
 [hg_branch]
-symbol = " "
+symbol = " "
 
 [hostname]
 # The config is shared by every host, so prompts are otherwise identical.
 # Always shown, local sessions included; ssh_symbol only appears over SSH.
 ssh_only = false
-ssh_symbol = " "
+ssh_symbol = " "
 format = "[$ssh_symbol$hostname]($style) "
 style = "bold yellow"
 
 [java]
-symbol = " "
+symbol = " "
 
 [julia]
-symbol = " "
+symbol = " "
 
 [kotlin]
-symbol = " "
+symbol = " "
 
 [kubernetes]
 symbol = "󱃾 "
 
 [lua]
-symbol = " "
+symbol = " "
 
 [maven]
-symbol = " "
+symbol = " "
 
 [memory_usage]
 symbol = "󰍛 "
@@ -153,31 +153,31 @@ symbol = "󰔷 "
 symbol = "󰈸 "
 
 [nats]
-symbol = " "
+symbol = " "
 
 [netns]
 symbol = "󰛳 "
 
 [nim]
-symbol = " "
+symbol = " "
 
 [nix_shell]
-symbol = " "
+symbol = " "
 
 [nodejs]
-symbol = " "
+symbol = " "
 
 [ocaml]
-symbol = " "
+symbol = " "
 
 [odin]
 symbol = "󰟢 "
 
 [opa]
-symbol = " "
+symbol = " "
 
 [openstack]
-symbol = " "
+symbol = " "
 
 [os.symbols]
 AIX = " "
@@ -243,25 +243,25 @@ Zorin = " "
 symbol = "󰏗 "
 
 [perl]
-symbol = " "
+symbol = " "
 
 [php]
-symbol = " "
+symbol = " "
 
 [pijul_channel]
-symbol = " "
+symbol = " "
 
 [pixi]
 symbol = "󰏗 "
 
 [pulumi]
-symbol = " "
+symbol = " "
 
 [purescript]
-symbol = " "
+symbol = " "
 
 [python]
-symbol = " "
+symbol = " "
 
 [raku]
 symbol = "󱖊 "
@@ -273,49 +273,49 @@ symbol = "󱍼 "
 symbol = "󰟔 "
 
 [ruby]
-symbol = " "
+symbol = " "
 
 [rust]
 symbol = "󱘗 "
 
 [scala]
-symbol = " "
+symbol = " "
 
 [shlvl]
 symbol = "󰹍 "
 
 [singularity]
-symbol = " "
+symbol = " "
 
 [solidity]
-symbol = " "
+symbol = " "
 
 [spack]
-symbol = " "
+symbol = " "
 
 [status]
-symbol = " "
+symbol = " "
 
 [sudo]
-symbol = " "
+symbol = " "
 
 [swift]
-symbol = " "
+symbol = " "
 
 [terraform]
-symbol = " "
+symbol = " "
 
 [vlang]
-symbol = " "
+symbol = " "
 
 [typst]
-symbol = " "
+symbol = " "
 
 [vagrant]
-symbol = " "
+symbol = " "
 
 [xmake]
-symbol = " "
+symbol = " "
 
 [zig]
-symbol = " "
+symbol = " "
