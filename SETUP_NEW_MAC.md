@@ -23,7 +23,7 @@ détaillées plus bas ; cette liste donne l'ordre dans lequel les faire.
 
 ### B. La bascule, une fois le nouveau Mac branché
 
-Entre B et la fin de C, OpenBot n'a plus accès à DEVONthink et `torrentwatcher` ne tourne plus.
+Entre B et la fin de C, `torrentwatcher` ne tourne plus.
 
 1. Nouveau Mac : créer le compte **`pbear`** (chemins en dur dans la config), **sans** l'Assistant
    migration, puis installer les mises à jour de macOS.
@@ -31,14 +31,13 @@ Entre B et la fin de C, OpenBot n'a plus accès à DEVONthink et `torrentwatcher
    `#bespin`** : ça retirerait ses apps Nix et ses secrets, alors qu'il sert encore de source.
    ```bash
    for k in ComputerName LocalHostName HostName; do sudo scutil --set $k bespin; done
-   for a in org.nix-community.home.{listcrush-backup,torrentwatcher,devonthink-mcp-relay,macos-rc-watch} org.nixos.ocrScans; do
+   for a in org.nix-community.home.{listcrush-backup,torrentwatcher,macos-rc-watch} org.nixos.ocrScans; do
      launchctl disable gui/$(id -u)/$a; launchctl bootout gui/$(id -u)/$a
    done
    ```
 3. Ancien Mac : activer **Réglages → Général → Partage → Session à distance** (pour la copie en C).
 4. UDM : passer la réservation DHCP de kamino de la MAC de l'ancien à celle du nouveau
-   (`networksetup -getmacaddress en0`). Cette IP est en dur dans `home/kamino/devonthink.nix` et
-   dans la règle « Allow unraid OpenBot to DT ».
+   (`networksetup -getmacaddress en0`).
 5. Redémarrer l'ancien, puis le nouveau, pour que chacun prenne sa nouvelle IP.
 
 ### C. Sur le nouveau Mac
@@ -59,7 +58,7 @@ Entre B et la fin de C, OpenBot n'a plus accès à DEVONthink et `torrentwatcher
    Les onglets Herdr, eux, ne sont pas copiés : ils restent dans le Herdr Core de l'ancien Mac.
 5. Éjecter le disque externe de l'ancien (`TB_500Go` et Time Machine sont sur le même) et le
    brancher sur le nouveau, puis étape **8**.
-6. Étapes **11** et **15** : DEVONthink, ses réglages MCP, le nouveau token dans OpenBot, la clé
+6. Étapes **11** et **15** : DEVONthink, ses réglages MCP, la clé
    OpenRouter. Ne plus rouvrir les bases sur l'ancien, les deux copies divergeraient.
 7. Étapes **6, 12, 13, 14, 16** : logins git.leet.la, Claude Code, Supabase, Wrangler, gh.
 8. Étapes **10, 11, 17** : apps restantes, certificats `.p12`, Little Snitch. Étape **9** si besoin.
@@ -389,6 +388,8 @@ Téléchargements directs à refaire à la main :
 
 - Xcode (developer.apple.com ou App Store selon la taille)
 - DEVONthink
+- OpenBot (repo GitHub `nightly-labs/openbot`), à reconnecter au serveur `coruscant` ; `docker exec openbot
+  openbot status` sur coruscant donne l'email du compte
 - TeamViewer
 - NordVPN
 - Day One
@@ -406,8 +407,11 @@ Téléchargements directs à refaire à la main :
    restic : l'export rend les fichiers, pas la base ni son UUID, que `CLAUDE.md` référence.
 2. Monter `Personnel.sparseimage`, puis ouvrir les bases. `RAG` (mémoire documentaire des projets)
    est invisible au MCP tant qu'elle n'est pas ouverte dans l'app.
-3. **Réglages → AI → MCP** : Launch at login, Accept Connections = *From the local network*,
-   créer un bearer token et le recoller dans OpenBot sur coruscant.
+3. **Réglages → AI → MCP**, sur bespin seulement (Claude Code sur kamino lance sa propre instance) :
+   Launch at login, Accept Connections = *From the local network*, créer un bearer token et le coller
+   dans OpenBot, en-tête `Authorization`, valeur `Bearer <token>`. Si DEVONthink affiche « Port 8420 is
+   already in use » après un changement de réglage, il a redémarré le serveur trop vite. Le relancer :
+   `open -g "/Applications/DEVONthink.app/Contents/Library/LoginItems/DEVONthink MCP.app"`
 4. **Réglages → Files → Markdown** : pointer Style Sheet et JavaScript vers
    `~/.config/devonthink/markdown.css` et `markdown.js`.
 5. **Boîte globale, règles, métadonnées, préférences (polices…) et scripts** : ils ne sont pas dans les
@@ -430,8 +434,12 @@ Téléchargements directs à refaire à la main :
    cp "$B"/Scripts/convert_pdf_to_img.scpt ~/Library/"Application Scripts"/com.devon-technologies.think/Menu/
    ```
 
-> **Ne jamais choisir « From this Mac only »** : ce mode sert localhost sans authentification, et
-> le relais `devonthink-mcp-relay` exposerait alors les bases sans token.
+6. **Synchro iCloud (DEVONthink To Go)** : elle ne suit pas la copie des bases. Réglages → Sync, cocher
+   *iCloud (CloudKit)* (pas *Legacy*), saisir la même clé de chiffrement que sur l'iPhone, puis cocher
+   les bases dans la section **Local** (fusion), sans les importer depuis *Remote*.
+
+> **Sur bespin, ne pas choisir « From this Mac only »** : ce mode refuse OpenBot, et sert localhost
+> sans authentification.
 
 Une fois DEVONthink installé, relancer un build (`nixrb`) : il ajoute « Backup database » au menu
 Scripts, étape sautée tant que l'app est absente.
@@ -580,6 +588,7 @@ VLAN Servers (adresses dans `hosts.nix` du repo privé `nix-private`) :
 ```
 OpenBot (coruscant) ──────────────────> bespin:8420   MCP
 DEVONthink (kamino) <── synchro ──────> bespin:8422   Bonjour, bespin est le serveur
+DEVONthink To Go    <── iCloud ───────> kamino        CloudKit, bespin n'a pas de compte iCloud
 navigateur ─> HTTPS ─> Caddy (coruscant) ─> bespin    serveur web
 ```
 
@@ -622,9 +631,8 @@ navigateur ─> HTTPS ─> Caddy (coruscant) ─> bespin    serveur web
 8. Basculer OpenBot sur le port 8420 de bespin, avec le bearer token de bespin. Claude Code ne change
    pas. Serveur web : un site Caddy `dt-web`, limité aux IP des réseaux locaux et jamais publié dans le
    tunnel Cloudflare.
-9. Une fois OpenBot vérifié : retirer le relais `devonthink-mcp-relay` et la règle UDM « Allow unraid
-   OpenBot to DT », et déplacer `devonthink-backup.nix` sur bespin (il lui faut sa clé age et son
-   secret restic). La synchro n'est pas une sauvegarde : une suppression se propage aux deux copies.
+9. Déplacer `devonthink-backup.nix` sur bespin (il lui faut sa clé age et son secret restic). La synchro
+   n'est pas une sauvegarde : une suppression se propage aux deux copies.
 10. Débrancher l'écran, couper le courant et le remettre : SSH, partage d'écran, MCP et serveur web
     doivent revenir seuls.
 
