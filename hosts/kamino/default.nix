@@ -8,19 +8,42 @@
   nixpkgs.hostPlatform = "aarch64-darwin";
   networking.hostName = "kamino";
 
-  # nixpkgs bumped python3Packages.mcp to 2.x (NixOS/nixpkgs#575004) while
-  # fastmcp-slim is still marked broken against mcp >= 2, which takes
-  # mcp-nixos down with it. Rebuild mcp-nixos against the mcp_1 compat
-  # package, scoped to its own python set so nothing else is affected.
-  # Drop once fastmcp-slim evaluates again on unstable. useGlobalPkgs makes
-  # this visible to home-manager (packages.nix, claude.nix).
+  # Build workarounds for the current unstable pin. useGlobalPkgs makes them
+  # visible to home-manager (packages.nix, claude.nix).
   nixpkgs.overlays = [
     (final: prev: {
+      # Two dependencies of mcp-nixos fail a single test each. Overridden in a
+      # python set scoped to mcp-nixos so nothing else gets rebuilt. Drop each
+      # entry once nixpkgs disables or fixes the test.
       mcp-nixos = prev.mcp-nixos.override {
         python3Packages = prev.python3Packages.overrideScope (pyfinal: pyprev: {
-          mcp = pyprev.mcp_1;
+          # Connects to a bound but non-listening port and expects a refusal;
+          # macOS drops the SYN instead, so the connection times out.
+          anthropic = pyprev.anthropic.overridePythonAttrs (old: {
+            disabledTests = (old.disabledTests or [ ]) ++ [
+              "test_aiohttp_refused_connection_is_not_a_timeout"
+            ];
+          });
+          # Exact dict comparison that predates the "issuer" field present in
+          # the stored client data (issuer = None).
+          fastmcp = pyprev.fastmcp.overridePythonAttrs (old: {
+            disabledTests = (old.disabledTests or [ ]) ++ [
+              "test_storage_data_structure"
+            ];
+          });
         });
       };
+
+      # clang 23 (new darwin default) turns gfxstream's IOSurfaceRef* typo into
+      # a hard error: IOSurfaceRef is already a pointer type. Breaks colima via
+      # krunkit -> libkrun-efi -> rutabaga_gfx. Same fix as NixOS/nixpkgs#607718;
+      # --replace-fail makes the build fail once that PR lands, drop this then.
+      gfxstream = prev.gfxstream.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace host/gl/glestranslator/EGL/MacNative.m \
+            --replace-fail 'IOSurfaceRef* surface = (IOSurfaceRef*)iosurface;' 'IOSurfaceRef surface = (IOSurfaceRef)iosurface;'
+        '';
+      });
     })
   ];
 
