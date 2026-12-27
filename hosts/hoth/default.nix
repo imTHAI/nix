@@ -1,7 +1,8 @@
 { pkgs, lib, vars, inputs, ... }:
 let
   # Static addresses live in the private repo so this one can stay public.
-  net = (import "${inputs.nix-private}/hosts.nix").hothNet;
+  private = import "${inputs.nix-private}/hosts.nix";
+  net     = private.hothNet;
 in {
   # Linux desktop VM (KDE Plasma 6/Wayland) for testing GUI apps, e.g. the zeron
   # package before upstreaming it to nixpkgs. Networking mirrors jakku.
@@ -30,7 +31,10 @@ in {
       address = net.gateway6;
       interface = "enp2s0";
     };
-    nameservers = [ "1.1.1.1" "1.0.0.1" ];
+    # Public resolvers don't work here, not even as a fallback: the firewall
+    # rejects outbound DNS from the Servers VLAN, and unlike LAN and IoT there
+    # is no redirect to AdGuard (same subnet, so replies would bypass the NAT).
+    nameservers = private.dns;
     interfaces.enp2s0 = {
       ipv4.addresses = [{ address = net.address4; prefixLength = 24; }];
       ipv6.addresses = [{ address = net.address6; prefixLength = 64; }];
