@@ -50,7 +50,8 @@ in {
       # macOS forwards LANG/LC_* (SendEnv in /etc/ssh/ssh_config.d) and zsh
       # exports LC_ALL=fr_FR.UTF-8, but UniFi OS ships only C/C.utf8: bash
       # warns on every login. SetEnv is sent after SendEnv, so it wins.
-      udm.SetEnv = { LANG = "C.UTF-8"; LC_ALL = "C.UTF-8"; };
+      udm.SetEnv        = { LANG = "C.UTF-8"; LC_ALL = "C.UTF-8"; };
+      pbeardaddy.SetEnv = { LANG = "C.UTF-8"; LC_ALL = "C.UTF-8"; };
     };
   };
 }
