@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 let
   projectDir = "/Users/pbear/Projects/listcrush";
   # On coruscant, deliberately not a local path: a dump sitting on the same disk
@@ -8,10 +8,12 @@ let
   # whose missing mount made the 2026-12-27 run abort.
   destDir = "/mnt/user/backups/listcrush";
   keepDays = 30;
+  # Shared with macos-rc-watch, declared in default.nix.
+  webhookFile = config.sops.secrets."discord_webhook_url".path;
 
   backupScript = pkgs.writeShellApplication {
     name = "listcrush-backup";
-    runtimeInputs = with pkgs; [ supabase-cli gzip coreutils xxd ];
+    runtimeInputs = with pkgs; [ supabase-cli gzip coreutils xxd curl jq ];
     text = ''
       set -euo pipefail
 
@@ -25,8 +27,21 @@ let
 
       WORK="$(mktemp -d)"
       stop_colima=false
+
+      # Only failures are reported. An alert that cannot be sent must not change
+      # the exit status nor prevent the cleanup, hence the `||`.
+      notify_failure() {
+        jq -n --arg d "Dump du $STAMP en échec (code $1). Détail : ~/Library/Logs/listcrush-backup.log" \
+          '{embeds: [{title: "❌ Sauvegarde listcrush en échec", description: $d, color: 15158332}]}' |
+          curl -fsS -m 20 --retry 3 -H "Content-Type: application/json" -d @- \
+            "$(cat "${webhookFile}")" >/dev/null ||
+          echo "listcrush-backup: Discord alert not sent" >&2
+      }
+
       cleanup() {
+        rc=$?
         rm -rf "$WORK"
+        if [ "$rc" -ne 0 ]; then notify_failure "$rc"; fi
         if "$stop_colima"; then "$colima" stop; fi
       }
       trap cleanup EXIT
