@@ -55,7 +55,15 @@
           # Another host may have pushed in the meantime (nixup on jakku commits
           # flake.lock): rebase first so the build uses that lock and the final
           # push is not rejected after a successful switch. Abort on conflict.
-          git pull --rebase || return 1
+          # fetch and rebase are split because only the conflict is fatal: when
+          # GitHub is unreachable, the locked inputs are usually in the store
+          # already and the rebuild can run on the local lock. ConnectTimeout
+          # avoids waiting for the much longer TCP timeout in that case.
+          if GIT_SSH_COMMAND="ssh -o ConnectTimeout=10" git fetch; then
+            git rebase || return 1
+          else
+            echo "git fetch en échec : rebuild sur le lock local, push à refaire au prochain nixrb" >&2
+          fi
           # Prefetch flake inputs as the user: the sudo'd rebuild would otherwise
           # fetch git+ssh inputs (nix-private) as root, whose ssh has no key.
           nix flake archive || return 1
