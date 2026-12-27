@@ -38,6 +38,7 @@ Réponds toujours en français, sauf si je t'écris dans une autre langue.
 - Format des commits : Conventional Commits, sans emoji (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, etc.)
 - Jamais de trailer `Co-Authored-By` ni d'attribution Claude dans les commits ou PRs, sauf si le projet cible l'exige (voir « Contributions externes »)
 - Ne committe jamais sans que je le demande explicitement
+- En fin de tâche, si des fichiers ont été modifiés sans être commités, proposer le message de commit
 - Commit et push vont de pair : quand je demande un commit, pousser aussi dans la foulée, sans
   redemander. Ne jamais proposer de commit sans push ni demander les deux séparément
 - Exceptions qui exigent toujours une confirmation : `push --force`, push vers un repo tiers
