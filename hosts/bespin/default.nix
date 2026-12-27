@@ -23,8 +23,6 @@
     home = "/Users/${vars.user.name}";
     # kamino's public key.
     openssh.authorizedKeys.keys = [
-      # Being replaced by the key below; drop once kamino logs in with it.
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOqJ/NVlMqd+b4mlwQgWJiYP8XyAs5lvuuo6QpFMnC8b"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFsK1AGoL7+f6GjpRFEJE+OIdU1W6o+ZR1GXk+XybnSK pbear@kamino"
     ];
   };
