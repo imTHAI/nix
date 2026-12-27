@@ -19,6 +19,7 @@
     ./devcache.nix
     ./canary.nix
     ./homeassistant.nix
+    ./resend.nix
     ./unifi.nix
     ./vuescan.nix
     ./macos-settings.nix

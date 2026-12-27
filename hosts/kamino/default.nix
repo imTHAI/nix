@@ -187,6 +187,9 @@
     };
   };
 
+  # Must stay declared: cleanup = "zap" untaps anything missing from the Brewfile.
+  homebrew.taps = [ "crmne/tap" ];
+
   homebrew.casks = [
     "flutter"
     "alfred"
@@ -228,6 +231,10 @@
     # (auto_updates) and deploys its engine under ~/.local/share/herdr-core
     # on first launch, so the cask only guarantees Herdr.app gets reinstalled.
     "herdr-app"
+    # Unofficial WhatsApp client, from the author's own tap. nixpkgs has it too
+    # but lags by days and skips releases; a protocol change on WhatsApp's side
+    # can break the client, so fast updates matter more than usual here.
+    "crmne/tap/zapfast"
   ];
 
   # CLI proxy that filters/compresses command output before it hits the LLM
