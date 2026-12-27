@@ -31,7 +31,7 @@ Entre B et la fin de C, `torrentwatcher` ne tourne plus.
    `#bespin`** : ça retirerait ses apps Nix et ses secrets, alors qu'il sert encore de source.
    ```bash
    for k in ComputerName LocalHostName HostName; do sudo scutil --set $k bespin; done
-   for a in org.nix-community.home.{listcrush-backup,torrentwatcher,macos-rc-watch} org.nixos.ocrScans; do
+   for a in org.nix-community.home.{listcrush-backup,torrentwatcher} org.nixos.ocrScans; do
      launchctl disable gui/$(id -u)/$a; launchctl bootout gui/$(id -u)/$a
    done
    ```

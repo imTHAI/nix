@@ -8,7 +8,7 @@ let
   # whose missing mount made the 2026-12-27 run abort.
   destDir = "/mnt/user/backups/listcrush";
   keepDays = 30;
-  # Shared with macos-rc-watch, declared in default.nix.
+  # Declared in default.nix.
   webhookFile = config.sops.secrets."discord_webhook_url".path;
 
   backupScript = pkgs.writeShellApplication {
