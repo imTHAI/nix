@@ -1,4 +1,4 @@
-{ ... }: {
+{ pkgs, ... }: {
   programs.git = {
     enable = true;
     lfs.enable = true;
@@ -16,10 +16,21 @@
       # No credential helper was ever configured, so HTTPS remotes (git.leet.la
       # projects) had nowhere to cache a PAT: an interactive TTY can still type
       # one when prompted, but a non-interactive process (agent tool calls,
-      # scripts) gets "could not read Username" and fails outright. osxkeychain
-      # ships with Xcode CLT; after one manual push per machine (see
-      # SETUP_NEW_MAC.md), it's silent forever — no secret stored in this repo.
-      credential.helper = "osxkeychain";
+      # scripts) gets "could not read Username" and fails outright. After one
+      # manual push per machine (see SETUP_NEW_MAC.md), the PAT sits in the
+      # login keychain, no secret stored in this repo.
+      #
+      # Darwin uses Apple's helper by absolute path, not the one bundled with
+      # nixpkgs' git: that one is ad-hoc signed, so the keychain pins "Always
+      # Allow" to its cdhash and asks again after every git rebuild. Apple's
+      # is trusted by identifier, which survives updates. The empty first entry
+      # clears the "osxkeychain" set by nixpkgs' system-wide gitconfig, which
+      # would otherwise run first.
+      credential.helper =
+        if pkgs.stdenv.hostPlatform.isDarwin then [
+          ""
+          "/Library/Developer/CommandLineTools/usr/libexec/git-core/git-credential-osxkeychain"
+        ] else "osxkeychain";
     };
   };
 }
