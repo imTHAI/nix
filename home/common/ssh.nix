@@ -33,8 +33,13 @@ in {
         TCPKeepAlive        = "yes";
         HostKeyAlgorithms   = "rsa-sha2-512,rsa-sha2-256,ssh-ed25519";
         MACs                = "hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com";
+        # Post-quantum hybrids first. The @openssh.com name is the only one that
+        # OpenSSH before 9.9 knows (ubuntu runs 9.6): without it, those servers
+        # silently fall back to plain curve25519.
         KexAlgorithms       = [
+          "mlkem768x25519-sha256"
           "sntrup761x25519-sha512"
+          "sntrup761x25519-sha512@openssh.com"
           "curve25519-sha256"
           "diffie-hellman-group16-sha512"
           "diffie-hellman-group18-sha512"
