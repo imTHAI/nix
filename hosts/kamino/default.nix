@@ -71,6 +71,14 @@
   system.activationScripts.extraActivation.text = ''
     /usr/bin/pgrep oahd >/dev/null 2>&1 || softwareupdate --install-rosetta --agree-to-license 2>/dev/null || true
     defaults write com.apple.finder WarnOnEmptyTrash -bool false
+    # xcodebuild refuses to run while the active developer dir is the Command Line
+    # Tools (the default on a fresh Mac, and after `xcode-select --install`). Only
+    # switches away from the CLT, so a beta Xcode picked by hand is left alone.
+    if [ -d /Applications/Xcode.app ] && [ "$(/usr/bin/xcode-select -p)" = /Library/Developer/CommandLineTools ]; then
+      /usr/bin/xcode-select -s /Applications/Xcode.app/Contents/Developer
+      /usr/bin/xcodebuild -license accept 2>/dev/null || true
+      /usr/bin/xcodebuild -runFirstLaunch 2>/dev/null || true
+    fi
   '';
 
   environment.systemPackages = with pkgs; [
@@ -236,6 +244,15 @@
     # can break the client, so fast updates matter more than usual here.
     "crmne/tap/zapfast"
   ];
+
+  # Xcode only ships through the App Store (id 497799835). Needed by the Swift app
+  # projects (xcodebuild, signing with the iCloud entitlement); a new Mac came up
+  # without it on 2026-12-27. mas needs the App Store signed in; an Xcode already
+  # installed from the store is left as is. Selected as developer dir in
+  # extraActivation above.
+  homebrew.masApps = {
+    Xcode = 497799835;
+  };
 
   # CLI proxy that filters/compresses command output before it hits the LLM
   # context (~80% token savings on common ops). Wired up via PreToolUse hook
