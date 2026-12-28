@@ -15,6 +15,7 @@
     ./devonthink-backup.nix
     ./listcrush-backup.nix
     ./torrent-watcher.nix
+    ./mount-smb.nix
     ./devcache.nix
     ./canary.nix
     ./homeassistant.nix

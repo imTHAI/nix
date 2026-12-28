@@ -38,17 +38,4 @@ in {
 
   # No launchd agent for Alfred: its macOS login item already starts it. Having both
   # spawns two instances at login, and the loser shows "Alfred is already running".
-
-  launchd.agents.mount-smb = {
-    enable = true;
-    config = {
-      ProgramArguments = [ "/etc/profiles/per-user/pbear/bin/uv" "run" "/Users/pbear/Applications/bin/mount_smb.py" ];
-      # Run immediately at login, then every 30 minutes.
-      # launchd starts after network services, so no sleep delay needed.
-      RunAtLoad = true;
-      StartInterval = 1800;
-      StandardOutPath = "/Users/pbear/mount_smb.log";
-      StandardErrorPath = "/Users/pbear/mount_smb.log";
-    };
-  };
 }
