@@ -203,7 +203,6 @@
     "alfred"
     "adguard"
     "filebot"
-    "keybase"
     "megasync"
     "calibre"
     "deepl"
