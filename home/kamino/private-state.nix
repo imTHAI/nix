@@ -11,6 +11,18 @@ let
     ".config/openrouter-key"
   ];
 
+  # Same treatment, but the owning app rewrites them at every launch (relay, license
+  # cache), so a difference with the archive means nothing and is not reported.
+  volatilePaths = [
+    # AnyDesk: the only record of the remote addresses and their login tokens, lost with
+    # the old Mac on 2026-12-24. service.conf holds the key pair behind this Mac's own
+    # AnyDesk ID. Traces, caches and thumbnails stay out. Run `private-state save` after
+    # adding a remote machine: nothing will ask for it.
+    ".anydesk/service.conf"
+    ".anydesk/system.conf"
+    ".anydesk/user.conf"
+  ];
+
   secret = config.sops.secrets."private-state".path;
 
   # Kept in nix-private although it is encrypted: a public history stays downloadable for
@@ -22,7 +34,8 @@ let
     name = "private-state";
     runtimeInputs = [ pkgs.sops pkgs.diffutils ];
     text = ''
-      paths=(${lib.escapeShellArgs paths})
+      paths=(${lib.escapeShellArgs (paths ++ volatilePaths)})
+      volatile=(${lib.escapeShellArgs volatilePaths})
 
       case "''${1:-}" in
         # Re-encrypts the current files into the nix-private checkout. The flake reads its pinned
@@ -62,6 +75,8 @@ let
               mkdir -p "$(dirname "$HOME/$p")"
               cp -Rp "$tmp/$p" "$HOME/$p"
               echo "private-state: ~/$p restauré"
+            elif [[ " ''${volatile[*]} " == *" $p "* ]]; then
+              continue
             elif ! diff -rq -x .DS_Store "$tmp/$p" "$HOME/$p" > /dev/null; then
               echo "private-state: ~/$p a changé, lancer « private-state save »" >&2
             fi

@@ -229,6 +229,10 @@
     # nixpkgs' rustdesk sets badPlatforms = lib.platforms.darwin (GTK/Linux-only
     # build, no macOS support at all) — the cask is the only route on kamino.
     "rustdesk"
+    # nixpkgs' anydesk is Linux-only. Its zap stanza trashes ~/.anydesk, and cleanup =
+    # "zap" runs it as soon as this line goes away: the addresses and login tokens then
+    # only survive in the private-state archive (home/kamino/private-state.nix).
+    "anydesk"
     # No nixpkgs package for the macOS desktop app (the nixpkgs claude-desktop
     # flake is Linux-only), and the app self-updates, so the cask only tracks
     # its install location; `brew upgrade` is a no-op until Anthropic ships a new build.
