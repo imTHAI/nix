@@ -442,11 +442,11 @@
     "nix-private": {
       "flake": false,
       "locked": {
-        "lastModified": 1798385580,
-        "narHash": "sha256-lvobN6a1ZkdzkKrEohU0uFcaxUnMbrFnmotBwZb07cU=",
+        "lastModified": 1798463067,
+        "narHash": "sha256-jJ/Ckj7IE4qf7bZz65N8U/nlhI8YcEc5ABNCUlhohbg=",
         "ref": "refs/heads/master",
-        "rev": "de0307f683cf992b57a4c661e606ee023595137a",
-        "revCount": 8,
+        "rev": "b6f86bed9e746e46a74e506f4bb13a3a525deef3",
+        "revCount": 12,
         "type": "git",
         "url": "ssh://git@github.com/imTHAI/nix-private"
       },

@@ -56,6 +56,7 @@ Approche : **Nix Flakes + nix-darwin + NixOS + Home Manager**
 │   │   ├── apps.nix        # ghostty, mc, nano, gh-dash, packages
 │   │   ├── packages.nix    # packages home kamino
 │   │   ├── firefox.nix     # profil Firefox + extensions + settings
+│   │   ├── private-state.nix # restaure les clés hors Nix depuis l'archive de nix-private
 │   │   ├── claude.nix      # settings.json (hooks rtk + nix), CLAUDE.md, RTK.md, sops inject, claude-bypass, patch hasTrustDialogAccepted
 │   │   └── claude/         # assets sourcés (CLAUDE.md, RTK.md, rules/)
 │   ├── bespin/default.nix  # Mac serveur : modules communs + alias nixrb
@@ -191,6 +192,9 @@ comme flake input (`inputs.nix-private`).
 
 Repère rapide : si la donnée doit être *chiffrée* → sops (`secrets/`).
 Si elle doit juste être *hors du repo public* → `nix-private`.
+
+Exception : l'archive de `home/kamino/private-state.nix` (clés qu'aucun login ne
+recrée) est chiffrée **et** dans `nix-private`. `private-state save` la met à jour.
 
 Un ancien historique pré-scission (`nix-attic`) a existé le temps de vérifier
 la migration, puis a été supprimé une fois `nix-private` confirmé complet.

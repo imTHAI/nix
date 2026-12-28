@@ -22,6 +22,7 @@
     ./resend.nix
     ./unifi.nix
     ./vuescan.nix
+    ./private-state.nix
     ./macos-settings.nix
   ];
 
