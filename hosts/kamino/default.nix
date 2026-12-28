@@ -202,7 +202,6 @@
     "flutter"
     "alfred"
     "adguard"
-    "microsoft-edge"
     "filebot"
     "keybase"
     "megasync"
