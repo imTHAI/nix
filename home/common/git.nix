@@ -17,7 +17,7 @@
       # projects) had nowhere to cache a PAT: an interactive TTY can still type
       # one when prompted, but a non-interactive process (agent tool calls,
       # scripts) gets "could not read Username" and fails outright. After one
-      # manual push per machine (see SETUP_NEW_MAC.md), the PAT sits in the
+      # manual push per machine (see SETUP_NEW_MAC.md in nix-private), the PAT sits in the
       # login keychain, no secret stored in this repo.
       #
       # Darwin uses Apple's helper by absolute path, not the one bundled with

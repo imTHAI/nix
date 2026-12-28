@@ -129,7 +129,8 @@ nixpull # git pull + rebuild (sync depuis GitHub)
 
 ### Ajouter un nouveau Mac
 
-Voir [`SETUP_NEW_MAC.md`](SETUP_NEW_MAC.md) pour la procédure complète
+Voir [`SETUP_NEW_MAC.md`](https://github.com/imTHAI/nix-private/blob/master/SETUP_NEW_MAC.md)
+(repo privé) pour la procédure complète
 (install Nix, clone, restore age key, rebuild, login Claude…).
 
 ```bash

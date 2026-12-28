@@ -33,7 +33,7 @@
   # macOS defaults to sleeping after 1 min of inactivity on this machine.
   power.sleep.computer = "never";
   # Only useful with FileVault off and automatic login on (both set by hand, see
-  # SETUP_NEW_MAC.md): DEVONthink is a GUI app, so its web server needs an open
+  # SETUP_NEW_MAC.md in nix-private): DEVONthink is a GUI app, so its web server needs an open
   # session, not just a booted machine.
   power.restartAfterPowerFailure = true;
 
