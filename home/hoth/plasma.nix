@@ -81,6 +81,13 @@ in {
     fontconfig.enable    = true;
   };
 
+  # kded's GTK sync (kde-gtk-config) replaces the ~/.gtkrc-2.0 symlink with a
+  # regular file at every Plasma login. The first activation after that moves it
+  # to .before-hm; the next one finds that backup in the way and fails the whole
+  # home-manager unit. Overwriting loses nothing: Plasma regenerates the file
+  # from the same theme, icon, cursor and font settings.
+  gtk.gtk2.force = true;
+
   home.packages = [ catppuccin-kde ];
 
   programs.plasma = {
