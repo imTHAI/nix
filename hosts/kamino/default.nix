@@ -226,9 +226,9 @@
     # nixpkgs telegram-desktop builds from source on aarch64-darwin (no Hydra
     # cache) and takes hours — the cask ships the official prebuilt app.
     "telegram"
-    # nixpkgs' rustdesk sets badPlatforms = lib.platforms.darwin (GTK/Linux-only
-    # build, no macOS support at all) — the cask is the only route on kamino.
-    "rustdesk"
+    # RDP client for hoth, not packaged in nixpkgs. hoth's FreeRDP pin exists for
+    # this client (see hosts/hoth/default.nix).
+    "windows-app"
     # nixpkgs' anydesk is Linux-only. Its zap stanza trashes ~/.anydesk, and cleanup =
     # "zap" runs it as soon as this line goes away: the addresses and login tokens then
     # only survive in the private-state archive (home/kamino/private-state.nix).
