@@ -1,0 +1,21 @@
+<!-- pudding -->
+<path d="M722 520 C712 630 690 740 672 806 Q664 846 712 850 Q900 868 1088 850 Q1136 846 1128 806 C1110 740 1088 630 1078 520 Z" fill="#ffdc8f"/>
+<path d="M722 520 C712 630 690 740 672 806 Q664 846 712 850 L752 853 C746 760 756 640 772 520 Z" fill="#ffe9b5"/>
+<path d="M718 540 Q722 468 790 462 Q900 452 1010 462 Q1078 468 1082 540 C1086 580 1094 606 1084 624 Q1062 650 1044 606 Q1022 566 998 612 Q972 668 944 612 Q922 572 896 604 Q868 640 846 598 Q820 560 796 618 Q770 672 742 624 Q712 600 718 540 Z" fill="#a5581d"/>
+<path d="M770 494 Q830 476 910 476" fill="none" stroke="#d58a45" stroke-width="13" stroke-linecap="round"/>
+
+<!-- cream and cherry -->
+<ellipse cx="900" cy="456" rx="82" ry="30" fill="#fffaf0"/>
+<ellipse cx="900" cy="430" rx="58" ry="26" fill="#fffdf8"/>
+<circle cx="900" cy="388" r="36" fill="#e2574f"/>
+<ellipse cx="888" cy="375" rx="10" ry="7" fill="#fff" opacity=".7"/>
+<path d="M902 354 Q908 312 946 296" fill="none" stroke="#7d8f3a" stroke-width="7" stroke-linecap="round"/>
+
+<!-- face -->
+<ellipse cx="826" cy="716" rx="17" ry="22" fill="#4a2f1c"/>
+<ellipse cx="974" cy="716" rx="17" ry="22" fill="#4a2f1c"/>
+<circle cx="832" cy="707" r="7" fill="#fff"/>
+<circle cx="980" cy="707" r="7" fill="#fff"/>
+<path d="M872 736 Q886 756 900 736 Q914 756 928 736" fill="none" stroke="#4a2f1c" stroke-width="8" stroke-linecap="round"/>
+<ellipse cx="780" cy="748" rx="27" ry="16" fill="#f7a08c" opacity=".8"/>
+<ellipse cx="1020" cy="748" rx="27" ry="16" fill="#f7a08c" opacity=".8"/>

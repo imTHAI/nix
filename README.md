@@ -14,6 +14,7 @@ Approche : **Nix Flakes + nix-darwin + NixOS + Home Manager**
 | `bespin` | Mac mini M1 (ex-kamino), serveur DEVONthink sans écran, synchronisé avec `kamino` | macOS | ⏳ En service, reste le backup restic et le test de coupure |
 | `jakku` | VM NixOS sur Unraid | NixOS 25.11 | ✅ Opérationnel |
 | `hoth` | VM NixOS desktop sur Unraid | NixOS unstable | Configuré |
+| `naboo` | Portable Fujitsu E556, double démarrage avec Windows, bac à sable | NixOS unstable | ⏳ En service, reste les tests matériels |
 
 ---
 
@@ -36,10 +37,14 @@ Approche : **Nix Flakes + nix-darwin + NixOS + Home Manager**
 │   ├── jakku/
 │   │   ├── default.nix     # system config NixOS — réseau, docker, openssh
 │   │   └── hardware.nix    # généré par nixos-generate-config
-│   └── hoth/
-│       ├── default.nix     # system config NixOS — desktop
-│       ├── hardware.nix
-│       └── theme.nix
+│   ├── hoth/
+│   │   ├── default.nix     # system config NixOS — desktop
+│   │   ├── hardware.nix
+│   │   └── theme.nix
+│   └── naboo/
+│       ├── default.nix     # portable GNOME — Limine, sans accès à nix-private
+│       ├── hardware.nix    # ESP séparée de celle de Windows
+│       └── theme/          # ambiances kawaii (une ligne à changer dans default.nix)
 │
 ├── home/
 │   ├── common/             # partagé toutes machines
@@ -63,9 +68,12 @@ Approche : **Nix Flakes + nix-darwin + NixOS + Home Manager**
 │   ├── jakku/              # NixOS VM
 │   │   ├── default.nix
 │   │   └── packages.nix
-│   └── hoth/               # NixOS VM desktop
+│   ├── hoth/               # NixOS VM desktop
+│   │   ├── default.nix
+│   │   └── plasma.nix
+│   └── naboo/              # portable — `nixpull` seulement, pas de push
 │       ├── default.nix
-│       └── plasma.nix
+│       └── gnome.nix       # dock, extensions, bouton de fenêtre
 │
 ├── secrets/
 │   ├── kamino/             # secrets chiffrés age pour kamino

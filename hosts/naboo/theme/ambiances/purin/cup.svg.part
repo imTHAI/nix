@@ -1,0 +1,15 @@
+<!-- coffee cup -->
+<ellipse cx="480" cy="872" rx="170" ry="26" fill="#d9a866" opacity=".45"/>
+<ellipse cx="480" cy="860" rx="165" ry="26" fill="#fffdf8"/>
+<path d="M590 716 C660 700 672 800 578 804" fill="none" stroke="#fffdf8" stroke-width="24" stroke-linecap="round"/>
+<path d="M362 676 Q366 852 440 856 L520 856 Q594 852 598 676 Z" fill="#fffdf8"/>
+<ellipse cx="480" cy="676" rx="118" ry="26" fill="#f8e9d2"/>
+<ellipse cx="480" cy="679" rx="102" ry="19" fill="#8a5330"/>
+<path d="M480 690 C462 678 456 668 468 666 Q477 666 480 673 Q483 666 492 666 C504 668 498 678 480 690 Z" fill="#fff4e2"/>
+<path d="M430 760 Q442 746 454 760" fill="none" stroke="#4a2f1c" stroke-width="7" stroke-linecap="round"/>
+<path d="M506 760 Q518 746 530 760" fill="none" stroke="#4a2f1c" stroke-width="7" stroke-linecap="round"/>
+<path d="M470 776 Q480 788 490 776" fill="none" stroke="#4a2f1c" stroke-width="6" stroke-linecap="round"/>
+<ellipse cx="418" cy="782" rx="17" ry="10" fill="#f7a08c" opacity=".75"/>
+<ellipse cx="542" cy="782" rx="17" ry="10" fill="#f7a08c" opacity=".75"/>
+<path d="M452 630 Q432 600 452 572 Q472 546 452 516" fill="none" stroke="#fffdf8" stroke-width="11" stroke-linecap="round" opacity=".9"/>
+<path d="M508 630 Q488 600 508 572 Q528 546 508 516" fill="none" stroke="#fffdf8" stroke-width="11" stroke-linecap="round" opacity=".9"/>

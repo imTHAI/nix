@@ -127,5 +127,25 @@
           }
         ];
       };
+
+      # Physical laptop. No sops module and nothing from nix-private, on purpose:
+      # see hosts/naboo.
+      nixosConfigurations."naboo" = nixpkgs.lib.nixosSystem {
+        specialArgs = specialArgs;
+        modules = [
+          ./hosts/naboo
+          stylix.nixosModules.stylix
+          home-manager.nixosModules.home-manager
+          {
+            home-manager = {
+              useGlobalPkgs        = true;
+              useUserPackages      = true;
+              backupFileExtension  = "before-hm";
+              extraSpecialArgs     = specialArgs;
+              users.${vars.user.name} = import ./home/naboo;
+            };
+          }
+        ];
+      };
     };
 }

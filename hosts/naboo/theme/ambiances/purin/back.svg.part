@@ -1,0 +1,25 @@
+<!-- table, wider than the frame: the boot menu shows the scene at half size -->
+<path d="M-2000 850 L0 850 Q960 790 1920 850 L3920 850 L3920 1400 L-2000 1400 Z" fill="#f3cf9b"/>
+<path d="M-2000 850 L0 850 Q960 790 1920 850 L3920 850 L3920 866 L1920 866 Q960 806 0 866 L-2000 866 Z" fill="#fbe3bd"/>
+
+<!-- shiba, behind the plate -->
+<g transform="translate(1330 0)">
+  <path d="M-150 880 C-170 740 -120 640 0 640 C120 640 170 740 150 880 Z" fill="#e9a55c"/>
+  <path d="M-80 880 C-90 780 -55 715 0 715 C55 715 90 780 80 880 Z" fill="#fff4e2"/>
+  <path d="M-165 470 C-190 370 -172 318 -150 312 C-122 306 -72 352 -52 400 Z" fill="#e09a50"/>
+  <path d="M165 470 C190 370 172 318 150 312 C122 306 72 352 52 400 Z" fill="#e09a50"/>
+  <path d="M-146 430 C-160 372 -150 346 -142 344 C-126 342 -98 370 -84 398 Z" fill="#ffd9c2"/>
+  <path d="M146 430 C160 372 150 346 142 344 C126 342 98 370 84 398 Z" fill="#ffd9c2"/>
+  <path d="M0 370 C120 370 190 440 196 530 C202 630 120 700 0 700 C-120 700 -202 630 -196 530 C-190 440 -120 370 0 370 Z" fill="#eeae66"/>
+  <path d="M0 530 C40 505 100 520 150 575 C176 604 170 636 140 660 C100 690 50 700 0 700 C-50 700 -100 690 -140 660 C-170 636 -176 604 -150 575 C-100 520 -40 505 0 530 Z" fill="#fff4e2"/>
+  <ellipse cx="-74" cy="462" rx="20" ry="12" fill="#fff4e2" transform="rotate(-18 -74 462)"/>
+  <ellipse cx="74" cy="462" rx="20" ry="12" fill="#fff4e2" transform="rotate(18 74 462)"/>
+  <path d="M-108 526 Q-80 496 -52 526" fill="none" stroke="#4a2f1c" stroke-width="11" stroke-linecap="round"/>
+  <path d="M108 526 Q80 496 52 526" fill="none" stroke="#4a2f1c" stroke-width="11" stroke-linecap="round"/>
+  <ellipse cx="0" cy="570" rx="23" ry="16" fill="#4a2f1c"/>
+  <ellipse cx="-7" cy="564" rx="7" ry="4" fill="#fff" opacity=".6"/>
+  <path d="M-38 606 Q-19 628 0 602 Q19 628 38 606" fill="none" stroke="#4a2f1c" stroke-width="8" stroke-linecap="round"/>
+  <path d="M-15 618 Q0 656 15 618 Z" fill="#f28c8c"/>
+  <ellipse cx="-126" cy="584" rx="28" ry="17" fill="#f7a08c" opacity=".75"/>
+  <ellipse cx="126" cy="584" rx="28" ry="17" fill="#f7a08c" opacity=".75"/>
+</g>
