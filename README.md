@@ -66,6 +66,7 @@ Approche : **Nix Flakes + nix-darwin + NixOS + Home Manager**
 │   │   ├── packages.nix    # packages home kamino
 │   │   ├── firefox.nix     # profil Firefox + extensions + settings
 │   │   ├── private-state.nix # restaure les clés hors Nix depuis l'archive de nix-private
+│   │   ├── windows-app.nix # recrée les connexions RDP absentes de Windows App
 │   │   ├── claude.nix      # settings.json (hooks rtk + nix), CLAUDE.md, RTK.md, sops inject, claude-bypass, patch hasTrustDialogAccepted
 │   │   └── claude/         # assets sourcés (CLAUDE.md, RTK.md, rules/)
 │   ├── bespin/default.nix  # Mac serveur : modules communs + alias nixrb
