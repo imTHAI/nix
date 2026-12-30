@@ -5,7 +5,7 @@
     ../common/zsh.nix
     ../common/starship.nix
     ../common/direnv.nix
-    ./gnome.nix
+    ../../desktop/kawaii/home.nix
   ];
 
   home.stateVersion = "27.05";

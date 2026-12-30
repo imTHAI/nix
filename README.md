@@ -40,11 +40,15 @@ Approche : **Nix Flakes + nix-darwin + NixOS + Home Manager**
 │   ├── hoth/
 │   │   ├── default.nix     # system config NixOS — desktop
 │   │   ├── hardware.nix
-│   │   └── theme.nix
+│   │   ├── rdp.nix         # session GNOME sans écran, ouverte par RDP
+│   │   └── theme.nix       # ambiance choisie dans desktop/kawaii
 │   └── naboo/
 │       ├── default.nix     # portable GNOME — Limine, sans accès à nix-private
 │       ├── hardware.nix    # ESP séparée de celle de Windows
-│       └── theme/          # ambiances kawaii (une ligne à changer dans default.nix)
+│       └── theme/          # ambiance choisie + menu Limine et animation de démarrage
+│
+├── desktop/
+│   └── kawaii/             # thème GNOME de naboo et hoth : ambiances, connexion, dock, extensions
 │
 ├── home/
 │   ├── common/             # partagé toutes machines
@@ -70,10 +74,9 @@ Approche : **Nix Flakes + nix-darwin + NixOS + Home Manager**
 │   │   └── packages.nix
 │   ├── hoth/               # NixOS VM desktop
 │   │   ├── default.nix
-│   │   └── plasma.nix
+│   │   └── gnome.nix       # clavier, pas de verrouillage, réglages RDP
 │   └── naboo/              # portable — `nixpull` seulement, pas de push
-│       ├── default.nix
-│       └── gnome.nix       # dock, extensions, bouton de fenêtre
+│       └── default.nix
 │
 ├── secrets/
 │   ├── kamino/             # secrets chiffrés age pour kamino

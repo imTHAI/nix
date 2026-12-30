@@ -1,0 +1,15 @@
+<!-- little cloud, dozing on the hill -->
+<ellipse cx="400" cy="886" rx="165" ry="20" fill="#14162b" opacity=".35"/>
+<g transform="translate(400 806)">
+  <g fill="#aeb9ec">
+    <ellipse cx="0" cy="38" rx="146" ry="44"/>
+    <circle cx="-68" cy="8" r="56"/>
+    <circle cx="8" cy="-24" r="76"/>
+    <circle cx="82" cy="12" r="52"/>
+  </g>
+  <path d="M-46 8 Q-32 22 -18 8" fill="none" stroke="#2b2d4e" stroke-width="7" stroke-linecap="round"/>
+  <path d="M30 8 Q44 22 58 8" fill="none" stroke="#2b2d4e" stroke-width="7" stroke-linecap="round"/>
+  <path d="M-4 26 Q6 38 16 26" fill="none" stroke="#2b2d4e" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="-56" cy="32" rx="17" ry="10" fill="#f5a3b8" opacity=".75"/>
+  <ellipse cx="68" cy="32" rx="17" ry="10" fill="#f5a3b8" opacity=".75"/>
+</g>

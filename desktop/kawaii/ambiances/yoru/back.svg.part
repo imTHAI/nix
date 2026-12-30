@@ -1,0 +1,25 @@
+<!-- hill, wider than the frame: the boot menu shows the scene at half size -->
+<path d="M-2000 850 L0 850 Q960 790 1920 850 L3920 850 L3920 1400 L-2000 1400 Z" fill="#30335f"/>
+<path d="M-2000 850 L0 850 Q960 790 1920 850 L3920 850 L3920 866 L1920 866 Q960 806 0 866 L-2000 866 Z" fill="#454a83"/>
+
+<!-- stars -->
+<g fill="#f7dc8a">
+  <path transform="translate(300 330)" d="M0 -24 Q0 0 24 0 Q0 0 0 24 Q0 0 -24 0 Q0 0 0 -24 Z" opacity="1"/>
+  <path transform="translate(620 190)" d="M0 -18 Q0 0 18 0 Q0 0 0 18 Q0 0 -18 0 Q0 0 0 -18 Z" opacity="0.8"/>
+  <path transform="translate(830 310)" d="M0 -14 Q0 0 14 0 Q0 0 0 14 Q0 0 -14 0 Q0 0 0 -14 Z" opacity="0.7"/>
+  <path transform="translate(1130 150)" d="M0 -22 Q0 0 22 0 Q0 0 0 22 Q0 0 -22 0 Q0 0 0 -22 Z" opacity="1"/>
+  <path transform="translate(1290 400)" d="M0 -16 Q0 0 16 0 Q0 0 0 16 Q0 0 -16 0 Q0 0 0 -16 Z" opacity="0.8"/>
+  <path transform="translate(1730 470)" d="M0 -20 Q0 0 20 0 Q0 0 0 20 Q0 0 -20 0 Q0 0 0 -20 Z" opacity="0.9"/>
+  <path transform="translate(170 620)" d="M0 -16 Q0 0 16 0 Q0 0 0 16 Q0 0 -16 0 Q0 0 0 -16 Z" opacity="0.7"/>
+  <path transform="translate(420 520)" d="M0 -13 Q0 0 13 0 Q0 0 0 13 Q0 0 -13 0 Q0 0 0 -13 Z" opacity="0.6"/>
+  <path transform="translate(1660 150)" d="M0 -15 Q0 0 15 0 Q0 0 0 15 Q0 0 -15 0 Q0 0 0 -15 Z" opacity="0.7"/>
+</g>
+
+<!-- sleeping moon -->
+<g transform="translate(1500 330) rotate(-14)">
+  <circle r="180" fill="#f7dc8a" opacity=".05"/>
+  <path d="M60 -130 A143 143 0 1 0 60 130 A135 135 0 0 1 60 -130 Z" fill="#f7dc8a" stroke="#f7dc8a" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M-116 -12 Q-98 8 -80 -12" fill="none" stroke="#4a3f5c" stroke-width="8" stroke-linecap="round"/>
+  <path d="M-72 26 Q-62 40 -50 30" fill="none" stroke="#4a3f5c" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="-104" cy="24" rx="17" ry="10" fill="#f5a08c" opacity=".75"/>
+</g>

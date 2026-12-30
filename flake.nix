@@ -23,14 +23,10 @@
     determinate.inputs.nixpkgs.follows = "nixpkgs";
     nix-plist-manager.url = "github:sushydev/nix-plist-manager";
     nix-plist-manager.inputs.nixpkgs.follows = "nixpkgs";
-    # hoth desktop theming: one base16 palette pushed to GTK, GNOME Shell,
+    # hoth and naboo desktop theming: one base16 palette pushed to GTK, GNOME Shell,
     # cursor, icons and fonts.
     stylix.url = "github:nix-community/stylix";
     stylix.inputs.nixpkgs.follows = "nixpkgs";
-    # Declarative KDE Plasma config (panels, kwin, theme) for hoth's home.
-    plasma-manager.url = "github:nix-community/plasma-manager";
-    plasma-manager.inputs.nixpkgs.follows = "nixpkgs";
-    plasma-manager.inputs.home-manager.follows = "home-manager";
     # Private repo holding network-sensitive data (IPs, SSH hosts) so this
     # repo can stay public. flake = false → plain file tree, no flake.nix needed.
     # git+ssh (not github:) so Nix fetches with the SSH key, no API token.
@@ -40,7 +36,7 @@
     };
   };
 
-  outputs = inputs@{ nix-darwin, nixpkgs, home-manager, sops-nix, determinate, nix-plist-manager, stylix, plasma-manager, ... }:
+  outputs = inputs@{ nix-darwin, nixpkgs, home-manager, sops-nix, determinate, nix-plist-manager, stylix, ... }:
     let
       vars        = import ./vars.nix;
       specialArgs = { inherit inputs vars; };
@@ -121,7 +117,6 @@
               useUserPackages      = true;
               backupFileExtension  = "before-hm";
               extraSpecialArgs     = specialArgs;
-              sharedModules        = [ plasma-manager.homeModules.plasma-manager ];
               users.${vars.user.name} = import ./home/hoth;
             };
           }

@@ -4,11 +4,12 @@ let
   private = import "${inputs.nix-private}/hosts.nix";
   net     = private.hothNet;
 in {
-  # Linux desktop VM (KDE Plasma 6/Wayland) for testing GUI apps, e.g. the zeron
+  # Linux desktop VM (GNOME/Wayland) for testing GUI apps, e.g. the zeron
   # package before upstreaming it to nixpkgs. Networking mirrors jakku.
   imports = [
     ../../system/common.nix
     ./hardware.nix
+    ./rdp.nix
     ./theme.nix
   ];
 
@@ -24,7 +25,8 @@ in {
 
   networking = {
     hostName = "hoth";
-    # NetworkManager would fight the static scripted config below for enp2s0.
+    # GNOME enables NetworkManager by default; it would fight the static scripted
+    # config below for enp2s0.
     networkmanager.enable = false;
     defaultGateway = net.gateway4;
     defaultGateway6 = {
@@ -41,8 +43,7 @@ in {
     };
     firewall = {
       enable = true;
-      # 3389: krdp (user service, see home/hoth/plasma.nix).
-      allowedTCPPorts = [ 22 3389 ];
+      allowedTCPPorts = [ 22 ];
       allowPing = true;
     };
   };
@@ -61,19 +62,13 @@ in {
     LC_TIME           = "fr_FR.UTF-8";
   };
 
-  services.desktopManager.plasma6.enable = true;
-  services.displayManager.sddm = {
+  services.displayManager.gdm = {
     enable = true;
-    wayland.enable = true;
+    # The login screen would otherwise suspend the VM when nobody uses its console.
+    autoSuspend = false;
   };
-  # krdp can only share a session that is already running (no GDM-style
-  # Remote Login in Plasma 6.7), and the VM has no one at the console:
-  # log straight into Plasma so the RDP server is up after every boot.
-  services.displayManager.autoLogin = {
-    enable = true;
-    user = vars.user.name;
-  };
-  # SDDM and the TTYs read this; Plasma has its own copy in kxkbrc.
+  services.desktopManager.gnome.enable = true;
+  # GDM and the TTYs read this; the session has its own copy in dconf.
   services.xserver.xkb = {
     layout = "us";
     variant = "mac";
@@ -95,11 +90,9 @@ in {
   };
 
   programs.zsh.enable = true;
-  programs.ssh.startAgent = true;
+  # No programs.ssh.startAgent like jakku: GNOME already runs gcr-ssh-agent and
+  # NixOS refuses two agents.
   programs.firefox.enable = true;
-  # KWin effect plugin: system profile so it lands on KWin's QT_PLUGIN_PATH.
-  # Enabled from home/hoth/plasma.nix.
-  environment.systemPackages = [ pkgs.kde-rounded-corners ];
 
   nix.gc = {
     automatic = true;
@@ -114,28 +107,6 @@ in {
   zramSwap.enable = true;
 
   services.openssh.enable = true;
-
-  # FreeRDP 3.32.x server regression: Windows App (macOS) stalls at "Securing
-  # connection" after NLA (HYBRID_EX path), see FreeRDP/FreeRDP#13583. It is
-  # in libfreerdp-server, so krdp inherits it just like gnome-remote-desktop
-  # did. Pin only krdp's FreeRDP to 3.31.1; drop once nixpkgs ships a fix.
-  nixpkgs.overlays = [
-    (final: prev: {
-      kdePackages = prev.kdePackages.overrideScope (kfinal: kprev: {
-        krdp = kprev.krdp.override {
-          freerdp = prev.freerdp.overrideAttrs (old: {
-            version = "3.31.1";
-            src = prev.fetchFromGitHub {
-              owner = "FreeRDP";
-              repo = "FreeRDP";
-              tag = "3.31.1";
-              hash = "sha256-6/YMQLcgOogoXu3Lhwl+g3+Ov59t4x7oOFlVLCa8+RU=";
-            };
-          });
-        };
-      });
-    })
-  ];
 
   security.sudo.extraRules = [{
     users = [ vars.user.name ];

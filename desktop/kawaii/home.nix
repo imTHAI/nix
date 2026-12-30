@@ -2,9 +2,9 @@
 let
   inherit (config.lib.stylix) colors;
   c = colors.withHashtag;
-  shellTheme = pkgs.callPackage ../../hosts/naboo/theme/shell.nix { inherit inputs colors ambiance; };
+  shellTheme = pkgs.callPackage ./shell.nix { inherit inputs colors ambiance; };
 in {
-  # stylix.autoEnable is off (hosts/naboo/theme), so each target is opt-in.
+  # stylix.autoEnable is off (default.nix), so each target is opt-in.
   stylix.targets = {
     gnome.enable         = true;
     gtk.enable           = true;

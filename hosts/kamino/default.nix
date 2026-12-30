@@ -227,7 +227,7 @@
     # cache) and takes hours — the cask ships the official prebuilt app.
     "telegram"
     # RDP client for hoth, not packaged in nixpkgs. hoth's FreeRDP pin exists for
-    # this client (see hosts/hoth/default.nix).
+    # this client (see hosts/hoth/rdp.nix).
     "windows-app"
     # nixpkgs' anydesk is Linux-only. Its zap stanza trashes ~/.anydesk, and cleanup =
     # "zap" runs it as soon as this line goes away: the addresses and login tokens then

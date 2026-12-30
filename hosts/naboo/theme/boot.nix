@@ -2,6 +2,12 @@
 let
   p = ambiance.palette;
 in {
+  stylix.targets.limine = {
+    enable = true;
+    # The menu has its own wallpaper below; Limine picks at random among several.
+    image.enable = false;
+  };
+
   boot = {
     plymouth = {
       enable = true;
@@ -22,7 +28,7 @@ in {
       # Drops the "Loading kernel..." lines between the menu and the splash.
       extraConfig = "terse: yes";
       style = {
-        wallpapers = [ (pkgs.callPackage ./wallpaper.nix { inherit ambiance; bootMenu = true; }) ];
+        wallpapers = [ (pkgs.callPackage ../../../desktop/kawaii/wallpaper.nix { inherit ambiance; bootMenu = true; }) ];
         interface = {
           branding = "naboo";
           brandingColor = p.base0D;
