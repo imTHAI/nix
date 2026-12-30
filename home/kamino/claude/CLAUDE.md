@@ -114,8 +114,7 @@ anti-bots là où WebFetch échoue.
 - **kamino** : macOS, nix-darwin + home-manager
 - **jakku** : NixOS (VM)
 - **hoth** : NixOS (VM desktop KDE Plasma/Wayland, accès RDP via krdp)
-- **coruscant** : serveur Unraid (hors flake Nix), accessible en SSH (`ssh coruscant`, config dans `~/.ssh/config`, user root). Maintenance régulière du Navidrome qui y tourne :
-  - Container docker `navidrome` (image `deluan/navidrome`), volumes `/mnt/cache_docker/appdata/navidrome:/data` et `/mnt/user/media/music:/music`
+- **coruscant** : serveur Unraid (hors flake Nix), accessible en SSH (`ssh coruscant`, config dans `~/.ssh/config`, user root).
   - Ne jamais supposer l'accès absent — vérifier par un `ssh coruscant echo OK` avant de dire "je n'ai pas accès"
   - **Home Assistant** tourne sur coruscant en **VM HA OS** (pas en container docker). Accès API déjà en place, ne JAMAIS redemander de jeton :
     `curl -H "Authorization: Bearer $(cat ~/.config/homeassistant/token)" "$(cat ~/.config/homeassistant/url)/api/"`
