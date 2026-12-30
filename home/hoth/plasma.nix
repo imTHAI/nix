@@ -183,8 +183,8 @@ in {
     };
 
     # QXL's mode list stops at 2560x1600, which letterboxes on kamino's
-    # 2560x1440 displays. krdp streams whatever the output is set to and
-    # ignores client resize requests, so pin the output to the client size.
+    # 2560x1440 displays. RDP clients get their own virtual screen (see
+    # krdpserver below), so this only sizes the VM's console output.
     # kscreen remembers it afterwards; this only acts on a fresh profile.
     startup.startupScript.rdp-resolution = {
       runAlways = true;
@@ -236,7 +236,12 @@ in {
     };
     Service = {
       ExecStartPre = "${krdpCert}";
-      ExecStart = "${pkgs.kdePackages.krdp}/bin/krdpserver --plasma"
+      # RemoteAccess gives the client a virtual screen that follows its window
+      # size. The default mode streams the VM's own output, whose size is fixed,
+      # so clients can only stretch the picture. Side effects: the console
+      # switches to the SDDM greeter on connect, and the session is locked when
+      # the last client leaves, then unlocked on the next login.
+      ExecStart = "${pkgs.kdePackages.krdp}/bin/krdpserver --plasma --mode RemoteAccess"
         + " --certificate %h/.local/share/krdpserver/krdp.crt"
         + " --certificate-key %h/.local/share/krdpserver/krdp.key";
       Restart    = "on-failure";
