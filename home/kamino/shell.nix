@@ -31,7 +31,6 @@
       flac2m4a   = "audio_convert flac";
       sync_photoslib         = "rsync -avh --progress --exclude='.DS_Store' --delete $HOME/Pictures/Photos\\ Library.photoslibrary coruscant:/mnt/user/backups/";
       sync_photoslib_archive = "rsync -avh --progress --exclude='.DS_Store' --delete /Volumes/TB_500Go/Images/Archives.photoslibrary coruscant:/mnt/user/backups/";
-      sync_calibre_down = "rsync -avh --progress --exclude='.DS_Store' --delete coruscant:/mnt/user/media/books/Librairie\\ Calibre /Volumes/TB_500Go/";
       sync_bin       = "rsync -avh --progress --exclude='.DS_Store' --delete $HOME/Applications/bin coruscant:/mnt/user/backups/";
       sync_homedir   = "rsync -vah -e ssh --exclude=\".git\" --exclude=\".venv\" --exclude=\".DS_Store\" --exclude=\"Survivalisme\" --exclude=\"Family_Media_Library\" --delete coruscant:/mnt/user/homedir-pbear/ \"$HOME/Library/Mobile Documents/com~apple~CloudDocs/Backups/homedir-pbear/\"";
     };
@@ -47,50 +46,6 @@
           clean_name=$(echo "$basename_file" | sed "s/^[0-9]\{1,2\}\. //")
           ffmpeg -i "$1" -vn -c:a alac -f mp4 "output/''${clean_name}.m4a"
         ' _ {} \;
-      }
-      # Replaces a plain rsync alias. Bindery and CWA add books straight to coruscant, so
-      # kamino is no longer the only writer and --delete would drop what it has not pulled yet.
-      sync_calibre() {
-        local lib="/Volumes/TB_500Go/Librairie Calibre"
-        local remote="/mnt/user/media/books/Librairie Calibre"
-        local sql="select uuid, last_modified, id, replace(title, char(10), ' ') from books;"
-        local force=0 here there lost
-        if [[ "$1" == "--force" ]]; then force=1; shift; fi
-
-        # Not covered by --force: metadata.db may be mid-write while Calibre runs.
-        if pgrep -xq calibre; then
-          echo "sync_calibre : Calibre est ouvert, ferme-le d'abord." >&2
-          return 1
-        fi
-
-        if (( ! force )); then
-          # immutable=1 ignores the WAL, and mode=ro cannot open a WAL database once
-          # Calibre has removed its -shm on exit.
-          if [[ -s "$lib/metadata.db-wal" ]]; then
-            echo "sync_calibre : écritures en attente dans la base, ouvre puis referme Calibre." >&2
-            return 1
-          fi
-          here=$(sqlite3 "file:''${lib// /%20}/metadata.db?immutable=1" "$sql") || here=""
-          there=$(ssh coruscant "sqlite3 -readonly 'file:''${remote// /%20}/metadata.db?mode=ro'" <<< "$sql") || there=""
-          # An unreadable index must block the sync, not pass for "nothing to lose".
-          if [[ -z "$here" || -z "$there" ]]; then
-            echo "sync_calibre : comparaison impossible, rien n'a été envoyé." >&2
-            return 1
-          fi
-          lost=$(awk -F'|' '
-            NR == FNR { seen[$1] = $2; next }
-            !($1 in seen) { print "  absent de kamino : " $4 " (" $3 ")"; next }
-            ($2 "") > (seen[$1] "") { print "  plus récent sur coruscant : " $4 " (" $3 ")" }
-          ' <(print -r -- "$here") <(print -r -- "$there"))
-          if [[ -n "$lost" ]]; then
-            echo "sync_calibre : ces livres seraient supprimés ou écrasés sur coruscant :" >&2
-            print -r -- "$lost" >&2
-            echo "Lance sync_calibre_down pour les récupérer, ou sync_calibre --force pour passer outre." >&2
-            return 1
-          fi
-        fi
-
-        rsync -avh --progress --exclude='.DS_Store' --delete "$lib" coruscant:/mnt/user/media/books/ "$@"
       }
       heic2jpg() {
         local input_path="$(realpath "$1")"

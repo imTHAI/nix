@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ lib, pkgs, ... }:
 # Calibre config bootstrap — copies preference files on fresh install only.
 # Files are NOT symlinked (Calibre writes to them at runtime; read-only Nix
 # store symlinks would cause crashes). On an existing install, Calibre manages
@@ -20,7 +20,16 @@
 # Note: global.py.json contains machine-specific paths (library_path,
 # database_path). After a reformat, Calibre will prompt to locate the library —
 # point it to /Volumes/TB_500Go/Librairie Calibre as usual.
+let
+  # Replaces the sync_calibre / sync_calibre_down pair, which copied metadata.db while CWA
+  # had it open. Pinned rsync: the one in /usr/bin is openrsync, without --chown.
+  calibreSession = pkgs.writers.writePython3Bin "calibre_session" { flakeIgnore = [ "E501" "W503" ]; }
+    (builtins.replaceStrings [ "@RSYNC@" ] [ "${pkgs.rsync}/bin/rsync" ]
+      (builtins.readFile ./calibre_session.py));
+in
 {
+  home.packages = [ calibreSession ];
+
   home.activation.calibreConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     _prefs="$HOME/Library/Preferences/calibre"
     mkdir -p "$_prefs/plugins"
