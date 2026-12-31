@@ -55,6 +55,16 @@
         privateDefault = "google";
       };
 
+      # Bookmarks bar shows icons only, like Safari. Clearing each bookmark's name would give
+      # the same look but lose the names in searches and in the other menus. Folders keep
+      # their label, since they all share the same icon. Firefox has no pref for this, and
+      # Mozilla does not support userChrome selectors: recheck here if labels reappear.
+      userChrome = ''
+        #PlacesToolbarItems > .bookmark-item:not([container]) > .toolbarbutton-text {
+          display: none !important;
+        }
+      '';
+
       settings = {
         # ── Télémétrie & rapports ──────────────────────────────
         "datareporting.healthreport.uploadEnabled"      = false;

@@ -21,16 +21,42 @@ let
     hash = "sha256-IozOh4VHa3ebZ2BRZir6BE5n9zCUH/ckbJQ2ksJkDoQ=";
   };
 
+  # Archive (github.com/yigitkonur/herdr-archive): closes a tab for real (frees
+  # its RAM), keeps a record of it in an "archived" space, and restores it with
+  # `claude --resume <id>`. For threads waiting days on someone's reply.
+  # Resuming needs the transcript to still exist, hence cleanupPeriodDays in
+  # claude.nix. Pinned by rev, read before bumping: it kills terminals.
+  #
+  # Upstream's install.sh is not used: it only handles hand-made layouts and
+  # binds cmd-d, already pane.split:right here.
+  archiveSrc = pkgs.fetchFromGitHub {
+    owner = "yigitkonur";
+    repo = "herdr-archive";
+    rev = "4de084f126b7f219979b28182b352c5bf8113329";
+    hash = "sha256-Z5eEWbOrU0O0LBdt4KfO0c5YIsNQXeD57SmtRlMolYk=";
+  };
+  # The restore card hardcodes upstream's shortcuts.
+  archive = pkgs.runCommand "herdr-archive-mods" { } ''
+    cp -R ${archiveSrc}/mods "$out"
+    chmod -R u+w "$out"
+    substituteInPlace "$out/archived/main.js" --replace-fail "⌘S / ⌘D" "⇧⌘A"
+  '';
+
+  # Herdr restores its shipped layouts at start, so the controller block Archive
+  # needs can't be added to "main" itself. This layout is main + that block.
+  layoutName = "main-archive";
+
   # Engine path as the hooks and rc block see it: the writable copy in the
   # app home, not the store path, so the dialog and the hooks run the same file.
   engine = "$HOME/.config/herdr-app/mods/revive/revive.mjs";
 
   settingsDefaults = pkgs.writeText "herdr-settings-defaults.json" (builtins.toJSON {
-    layouts.main = {
+    # Options are stored per layout name; the derived layout needs its own copy.
+    layouts = lib.genAttrs [ "main" layoutName ] (_: {
       pane_gaps = "8";
       space_marks = "letter";
       helpers = "folded";
-    };
+    });
     font_weight = 500;
     appearance = "dark";
     telemetry = false;
@@ -44,27 +70,57 @@ in
   # update flow replaces the folder in place. A stamp records the store path
   # last installed, so the copy is refreshed only on a rev bump; a folder
   # present without a stamp was added by hand and is left alone.
-  home.activation.herdrRevive = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    _dst="$HOME/.config/herdr-app/mods/revive"
-    _stamp="$HOME/.local/state/herdr-nix/mods-revive"
-    mkdir -p "$(dirname "$_dst")" "$(dirname "$_stamp")"
-    if [ -e "$_dst" ] && ! [ -f "$_stamp" ]; then
-      echo "herdr: $_dst exists and is not Nix-managed, skipping" >&2
-    elif [ "$(cat "$_stamp" 2>/dev/null)" != "${revive}" ]; then
-      rm -rf "$_dst"
-      cp -R "${revive}/mods/revive" "$_dst"
-      chmod -R u+w "$_dst"
-      echo "${revive}" > "$_stamp"
+  home.activation.herdrMods = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    _installMod() {
+      _name="$1"; _src="$2"
+      _dst="$HOME/.config/herdr-app/mods/$_name"
+      _stamp="$HOME/.local/state/herdr-nix/mods-$_name"
+      mkdir -p "$(dirname "$_dst")" "$(dirname "$_stamp")"
+      if [ -e "$_dst" ] && ! [ -f "$_stamp" ]; then
+        echo "herdr: $_dst exists and is not Nix-managed, skipping" >&2
+      elif [ "$(cat "$_stamp" 2>/dev/null)" != "$_src" ]; then
+        rm -rf "$_dst"
+        cp -R "$_src" "$_dst"
+        chmod -R u+w "$_dst"
+        echo "$_src" > "$_stamp"
+      fi
+    }
+    _installMod revive "${revive}/mods/revive"
+    _installMod archive "${archive}/archive"
+    _installMod archived "${archive}/archived"
+
+    # Regenerated from main on every activation so it follows Herdr's updates.
+    # Clicks (sizes, hidden panels) live in layouts/.state and are unaffected;
+    # hand edits to this file are lost. The block is zero-size: being in the
+    # layout is the only way a mod without UI gets to run.
+    _main="$HOME/.config/herdr-app/layouts/main.json"
+    _layout="$HOME/.config/herdr-app/layouts/${layoutName}.json"
+    if [ -f "$_main" ]; then
+      if ${pkgs.jq}/bin/jq -e '
+        (first(paths(objects) as $p | select(getpath($p).type? == "block" and getpath($p).content?.tab? == "active") | $p)) as $host
+        | setpath($host + ["floating"]; (getpath($host).floating // []) + [{
+            id: "archive", content: { mod: "archive" }, edge: "bottom", align: "start"
+          }])' "$_main" > "$_layout.tmp" && [ -s "$_layout.tmp" ]; then
+        if cmp -s "$_layout.tmp" "$_layout"; then rm "$_layout.tmp"; else mv "$_layout.tmp" "$_layout"; fi
+      else
+        rm -f "$_layout.tmp"
+        echo "herdr: no active-tab block in main.json, ${layoutName} not updated" >&2
+      fi
     fi
 
-    # cmd-shift-r opens the Revive dialog (manual resume, fork). keys.json is
-    # the user's (Herdr only upgrades it while untouched): add the key only
-    # when free, never override an existing binding.
+    # cmd-shift-r opens the Revive dialog (manual resume, fork); cmd-shift-a
+    # archives the shown tab, or restores the shown archived one. keys.json is
+    # the user's (Herdr only upgrades it while untouched): add a key only when
+    # free, never override an existing binding.
     _keys="$HOME/.config/herdr-app/keys.json"
-    if [ -f "$_keys" ] && ${pkgs.jq}/bin/jq -e '(.global // {}) | has("cmd-shift-r") | not' "$_keys" >/dev/null 2>&1; then
-      ${pkgs.jq}/bin/jq '.global["cmd-shift-r"] = "mod.open:revive"' "$_keys" > "$_keys.tmp"
-      mv "$_keys.tmp" "$_keys"
-    fi
+    _bindKey() {
+      if [ -f "$_keys" ] && ${pkgs.jq}/bin/jq -e --arg k "$1" '(.global // {}) | has($k) | not' "$_keys" >/dev/null 2>&1; then
+        ${pkgs.jq}/bin/jq --arg k "$1" --arg c "$2" '.global[$k] = $c' "$_keys" > "$_keys.tmp"
+        mv "$_keys.tmp" "$_keys"
+      fi
+    }
+    _bindKey cmd-shift-r mod.open:revive
+    _bindKey cmd-shift-a archive.toggle-tab
 
     # Like keys.json, settings.json only exists after Herdr's first launch.
     # Defaults are merged underneath it: any value chosen in Settings wins.
