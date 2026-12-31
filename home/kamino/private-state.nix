@@ -4,6 +4,10 @@ let
   # re-issuing keys: a .p8 can only be downloaded once, and another of these nearly
   # disappeared with the old Mac on 2026-12-24.
   paths = [
+    # Manual export (rules, filters, userscripts): AdGuard keeps its live settings in SQLite
+    # databases it rewrites itself. Restoring the file is not enough, it has to be imported
+    # in the app. Export again over this same name after changing anything there.
+    ".config/adguard/kamino.adguardsettings"
     ".appstoreconnect"
     ".config/apple-signing" # signing.p12, exported by hand from the keychain
     ".config/enveloppes" # picked by hand once in the app's settings
