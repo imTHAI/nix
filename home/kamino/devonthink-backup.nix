@@ -65,10 +65,11 @@ in
         "B4BDB683-ED67-44A7-B140-1F3BCC573A66" "Personnel"
         "397DCE16-2207-486F-B33B-B3FA9D070F45" "Global Inbox"
       ];
-      # Sunday 05:00, after listcrush-backup (04:30). Weekly is enough on top of Time
+      # Sunday 04:30, alongside listcrush-backup: both rely on the only repeating wake
+      # macOS allows (04:28, hosts/kamino/default.nix). Weekly is enough on top of Time
       # Machine, which already covers the databases. launchd catches up on wake if
       # the Mac was asleep, but not if it was powered off.
-      StartCalendarInterval = [{ Weekday = 0; Hour = 5; Minute = 0; }];
+      StartCalendarInterval = [{ Weekday = 0; Hour = 4; Minute = 30; }];
       StandardOutPath = "${config.home.homeDirectory}/Library/Logs/dt-backup.log";
       StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/dt-backup.log";
     };

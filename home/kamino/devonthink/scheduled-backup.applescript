@@ -12,7 +12,7 @@
     launchd runs /usr/bin/osascript as the job itself (home-manager's /bin/sh wrapper
     execs into it), not a script from the Nix store: macOS ties the permission to
     control DEVONthink to the job's main executable. A store path changes with updates
-    and would bring the prompt back at 05:00, with nobody to answer it.
+    and would bring the prompt back at 04:30, with nobody to answer it.
 *)
 
 property stagingRoot : "Library/Caches/dt-restic-export"
@@ -22,9 +22,11 @@ on run argv
 	set resticBin to quoted form of (item 1 of argv)
 	set alertBin to quoted form of (item 2 of argv)
 
-	-- The job may start during a brief maintenance wake. $PPID is this osascript
-	-- process, so the assertion ends with it whatever the outcome.
-	do shell script "/usr/bin/caffeinate -i -w $PPID >/dev/null 2>&1 &"
+	-- Keeps the scheduled 04:28 wake going until the backup is done. If the job starts
+	-- during a brief maintenance wake (DarkWake) instead, macOS ignores idle-sleep
+	-- assertions (-i); -s is the one meant to hold there, on AC power only. $PPID is
+	-- this osascript process, so both end with it whatever the outcome.
+	do shell script "/usr/bin/caffeinate -is -w $PPID >/dev/null 2>&1 &"
 
 	set failures to {}
 	repeat with i from 3 to (count of argv) by 2

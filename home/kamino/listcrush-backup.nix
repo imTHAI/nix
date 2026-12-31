@@ -17,6 +17,13 @@ let
     text = ''
       set -euo pipefail
 
+      # Keeps the 04:28 wake (hosts/kamino/default.nix) going until the dump is done.
+      # Without that wake, launchd starts the job during a maintenance wake (DarkWake)
+      # of about 30 s: on 2026-12-31 the Mac went back to sleep mid-dump and the server
+      # dropped the connection. macOS ignores idle-sleep assertions (-i) in DarkWake;
+      # -s is the one meant to hold there, on AC power only. Both end with this script.
+      /usr/bin/caffeinate -is -w $$ &
+
       DEST="${destDir}"
       STAMP="$(date +%Y-%m-%d)"
 

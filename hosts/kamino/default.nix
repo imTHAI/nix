@@ -79,6 +79,10 @@
       /usr/bin/xcodebuild -license accept 2>/dev/null || true
       /usr/bin/xcodebuild -runFirstLaunch 2>/dev/null || true
     fi
+    # Real wake for the 04:30 backups (listcrush-backup, dt-backup). Without it launchd
+    # starts them during a maintenance wake, which can end mid-dump (2026-12-31). macOS
+    # keeps a single repeating wake: any other nightly job has to share this one.
+    /usr/bin/pmset repeat wake MTWRFSU 04:28:00 || echo "pmset: nightly wake not scheduled" >&2
   '';
 
   environment.systemPackages = with pkgs; [
