@@ -249,8 +249,17 @@
   # without it on 2026-12-27. mas needs the App Store signed in; an Xcode already
   # installed from the store is left as is. Selected as developer dir in
   # extraActivation above.
+  #
+  # Every App Store app must be listed here: cleanup = "zap" also uninstalls the
+  # undeclared ones on rebuild (News Explorer vanished that way on 2026-12-31).
   homebrew.masApps = {
     Xcode = 497799835;
+    "News Explorer" = 1032670789;
+    # Safari extensions
+    DeArrow = 6451469297;
+    Knockoff = 6788401939;
+    Skipwatch = 6826577123;
+    SponsorBlock = 1573461917;
   };
 
   # CLI proxy that filters/compresses command output before it hits the LLM
