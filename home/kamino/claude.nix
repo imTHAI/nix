@@ -71,7 +71,7 @@ let
     effortLevel = "high";
     # Default is 30 days, after which transcripts are deleted. Tabs archived in
     # Herdr (herdr.nix) can wait longer than that and need theirs to resume.
-    cleanupPeriodDays = 365;
+    cleanupPeriodDays = 60;
     statusLine = {
       type    = "command";
       command = "bash /Users/pbear/.claude/statusline-command.sh";
