@@ -25,6 +25,21 @@ let
   # The Scripts menu (the scroll icon in DT's menu bar) only lists the Menu/
   # subfolder; files at the top of com.devon-technologies.think never show up.
   scriptsDir = "${config.home.homeDirectory}/Library/Application Scripts/com.devon-technologies.think/Menu";
+
+  # Same Discord channel as listcrush-backup. A failed alert exits non-zero and
+  # ends up in the job's log.
+  alert = pkgs.writeShellApplication {
+    name = "dt-backup-alert";
+    runtimeInputs = with pkgs; [ curl jq ];
+    text = ''
+      jq -n --arg d "$1
+
+      Détail : ~/Library/Logs/dt-backup.log" \
+        '{embeds: [{title: "❌ Sauvegarde DEVONthink en échec", description: $d[0:4000], color: 15158332}]}' |
+        curl -fsS -m 20 --retry 3 -H "Content-Type: application/json" -d @- \
+          "$(cat "${config.sops.secrets."discord_webhook_url".path}")" >/dev/null
+    '';
+  };
 in
 {
   sops.secrets."restic_devonthink_password" = {
@@ -34,6 +49,30 @@ in
   };
 
   home.packages = [ dtRestic ];
+
+  # Runs on kamino only, although bespin holds the same databases: they are synced,
+  # so this copy already includes what OpenBot writes there, and bespin's disk is not
+  # encrypted, which makes it a poor place for the repository password.
+  launchd.agents.dt-backup = {
+    enable = true;
+    config = {
+      ProgramArguments = [
+        "/usr/bin/osascript"
+        "${./devonthink/scheduled-backup.applescript}"
+        "${dtRestic}/bin/dt-restic"
+        "${alert}/bin/dt-backup-alert"
+        "845E9060-1705-445C-9E0B-84529F5EF51D" "RAG"
+        "B4BDB683-ED67-44A7-B140-1F3BCC573A66" "Personnel"
+        "397DCE16-2207-486F-B33B-B3FA9D070F45" "Global Inbox"
+      ];
+      # Sunday 05:00, after listcrush-backup (04:30). Weekly is enough on top of Time
+      # Machine, which already covers the databases. launchd catches up on wake if
+      # the Mac was asleep, but not if it was powered off.
+      StartCalendarInterval = [{ Weekday = 0; Hour = 5; Minute = 0; }];
+      StandardOutPath = "${config.home.homeDirectory}/Library/Logs/dt-backup.log";
+      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/dt-backup.log";
+    };
+  };
 
   # DEVONthink's Scripts menu lists compiled .scpt files from its Application
   # Scripts folder. A .scpt is binary and undiffable, so the plain-text source is
