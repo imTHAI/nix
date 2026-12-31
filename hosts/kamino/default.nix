@@ -213,14 +213,11 @@
     # uninstall the other one by hand before switching.
     "little-snitch@6"
     "visual-studio-code"
-    # Retiré temporairement : le cask firefox utilise `command_wrapper`,
-    # une stanza introduite dans brew 6.0.13. nix-homebrew pin brew-src
-    # sur le tag 6.0.12, donc `brew bundle` plante dessus (voir historique
-    # homebrew-cask : migration du 20 juillet, taguée en release le 27).
-    # À réintégrer quand nix-homebrew bump son pin, ou si on override
-    # brew-src localement. L'app installée n'est pas affectée (pas de
-    # cleanup=zap ici), juste plus gérée par le bundle en attendant.
-    # "firefox"
+    # Not nixpkgs: AdGuard stops filtering it, see home/kamino/firefox.nix. The cask needs
+    # brew >= 6.0.13 (`command_wrapper` stanza). Do not just drop this line: cleanup = "zap"
+    # then runs the cask's zap stanza, which can trash the Firefox profile. Uninstall it by
+    # hand with `brew uninstall --cask firefox` first.
+    "firefox"
     "discord"
     "bitwarden"
     # nixpkgs telegram-desktop builds from source on aarch64-darwin (no Hydra
