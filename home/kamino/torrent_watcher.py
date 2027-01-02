@@ -60,7 +60,11 @@ def pending_torrents() -> Iterator[Path]:
     # iterdir() rather than glob(): glob() silently returns nothing when macOS denies
     # access to ~/Downloads, iterdir() raises and leaves a trace in the log.
     for path in SOURCE.iterdir():
-        if path.suffix == ".torrent" and path.is_file():
+        # Firefox reserves the final name with an empty file, then renames its .part
+        # over it ~100 ms later. Moving the placeholder sends an empty torrent to the
+        # client, and unlink() may delete the real file if the rename lands in between.
+        # The rename raises its own event, so skipping it here loses nothing.
+        if path.suffix == ".torrent" and path.is_file() and path.stat().st_size > 0:
             yield path
 
 
